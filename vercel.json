@@ -1,0 +1,25 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/download/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/d/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/storage/(.*)",
+      "destination": "/api/index.js"
+    }
+  ]
+}

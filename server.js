@@ -17,17 +17,6 @@ const DATA_DIR = path.join(BASE_DIR, 'data');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 
-let memorySessions = [];
-let memoryConfig = Object.assign({}, DEFAULT_CONFIG);
-
-try {
-  [STORAGE_DIR, SESSIONS_DIR, DATA_DIR].forEach(dir => {
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  });
-} catch (e) {
-  console.warn('Filesystem read-only (Vercel serverless), using in-memory store:', e.message);
-}
-
 const DEFAULT_CONFIG = {
   churchName: 'TAG - The Anointed Generation',
   eventTitle: 'EXALT - Last Fellowship of the Year',
@@ -40,6 +29,19 @@ const DEFAULT_CONFIG = {
   soundEnabled: true,
   requirePinForAdmin: true
 };
+
+let memorySessions = [];
+let memoryConfig = Object.assign({}, DEFAULT_CONFIG);
+
+try {
+  [STORAGE_DIR, SESSIONS_DIR, DATA_DIR].forEach(dir => {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  });
+} catch (e) {
+  console.warn('Filesystem read-only (Vercel serverless), using in-memory store:', e.message);
+}
+
+
 
 function loadConfig() {
   try {
