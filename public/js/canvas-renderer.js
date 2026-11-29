@@ -581,18 +581,8 @@ class PhotoboothCanvasRenderer {
       ctx.fillText((meta.ministry || 'Ministry') + ' • ' + (meta.displayDate || 'DEC 12'), W / 2, footerY + 145);
     }
 
-    // Render Stickers if any
-    stickers.forEach(stk => {
-      ctx.save();
-      ctx.translate(stk.x * W, stk.y * H);
-      ctx.font = 'bold 48px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = 'rgba(0,0,0,0.6)';
-      ctx.shadowBlur = 12;
-      ctx.fillText(stk.text, 0, 0);
-      ctx.restore();
-    });
+    // Render Stickers in designated non-overlapping positions
+    this.drawStickersBadges(ctx, stickers, W, H);
 
     return this.canvas.toDataURL('image/png', 0.95);
   }

@@ -211,15 +211,34 @@ class PhotoboothApp {
       pill.addEventListener('click', () => {
         window.sounds.playTap();
         const text = pill.dataset.sticker;
-        // Add sticker randomly positioned near bottom
-        this.state.stickers.push({
-          text,
-          x: 0.25 + Math.random() * 0.5,
-          y: 0.8 + Math.random() * 0.1
-        });
+        const existingIdx = this.state.stickers.findIndex(s => s.text === text);
+        if (existingIdx >= 0) {
+          // Toggle off if already selected
+          this.state.stickers.splice(existingIdx, 1);
+          pill.classList.remove('active');
+        } else {
+          // Toggle on (max 4 distinct badges)
+          if (this.state.stickers.length >= 4) {
+            const oldest = this.state.stickers.shift();
+            const oldPill = document.querySelector(`#stickersTray .sticker-pill[data-sticker="${oldest.text}"]`);
+            if (oldPill) oldPill.classList.remove('active');
+          }
+          this.state.stickers.push({ text });
+          pill.classList.add('active');
+        }
         this.refreshStudioStrip();
       });
     });
+
+    const clearStickersBtn = document.getElementById('clearStickersBtn');
+    if (clearStickersBtn) {
+      clearStickersBtn.addEventListener('click', () => {
+        window.sounds.playTap();
+        this.state.stickers = []; document.querySelectorAll('#stickersTray .sticker-pill').forEach(p => p.classList.remove('active'));
+        stickerPills.forEach(p => p.classList.remove('active'));
+        this.refreshStudioStrip();
+      });
+    }
 
     document.getElementById('retakeBtn').addEventListener('click', () => {
       window.sounds.playTap();
