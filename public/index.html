@@ -377,7 +377,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Download All Photos (ZIP)
             </a>
-            <a href="/api/export/csv" class="btn btn-secondary" style="padding:10px 16px;font-size:14px;">
+            <a href="/api/export/csv" id="btnExportCsv" class="btn btn-secondary" style="padding:10px 16px;font-size:14px;">
               Export Attendee Log (CSV)
             </a>
           </div>
@@ -408,6 +408,7 @@
   <!-- Scripts -->
   <script src="js/audio.js"></script>
   <script src="js/canvas-renderer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

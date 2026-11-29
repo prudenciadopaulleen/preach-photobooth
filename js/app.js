@@ -26,6 +26,26 @@ class PhotoboothApp {
 
     this.initElements();
     this.bindEvents();
+    const csvBtn = document.getElementById('btnExportCsv');
+    if (csvBtn) {
+      csvBtn.addEventListener('click', (e) => {
+        if (!this.adminSessionsList || this.adminSessionsList.length === 0) return;
+        // Generate browser client-side CSV
+        let csv = 'Session ID,Date,Time,Names,Ministry/Group,Dedication/Verse,Timer,Filter,Template\r\n';
+        this.adminSessionsList.forEach(s => {
+          const esc = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+          csv += [esc(s.id), esc(s.displayDate), esc(s.timestamp), esc(s.names), esc(s.ministry), esc(s.dedication), esc(s.timerSeconds), esc(s.filterName), esc(s.templateName)].join(',') + '\r\n';
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'TAG_EXALT_Attendees_Documentation.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        e.preventDefault();
+      });
+    }
     this.fetchSystemInfo();
   }
 
@@ -501,28 +521,74 @@ class PhotoboothApp {
         rawPhotos: this.state.rawBase64s
       };
 
-      const res = await fetch('/api/sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json();
-      this.studioStripImg.style.opacity = '1';
-
-      if (data.success) {
-        this.state.currentSession = data.session;
-        this.qrCodeImg.src = data.qrCodeDataUrl;
-        this.qrUrlDisplay.textContent = data.downloadUrl;
-
-        // Switch to QR screen
-        this.switchScreen('qr');
-
-        // Start auto reset countdown (60s)
-        this.startAutoResetTimer();
-      } else {
-        alert('Could not save photobooth session: ' + (data.error || 'Server error'));
+      let sessionSaved = false;
+      try {
+        const res = await fetch('/api/sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) {
+            this.state.currentSession = data.session;
+            this.qrCodeImg.src = data.qrCodeDataUrl;
+            this.qrUrlDisplay.textContent = data.downloadUrl;
+            sessionSaved = true;
+          }
+        }
+      } catch (backendErr) {
+        console.warn('Backend session save offline, switching to client storage:', backendErr);
       }
+
+      // Client-side fallback if backend was unavailable
+      if (!sessionSaved) {
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+        const sessionId = 'TAG-' + dateStr + '-' + randomSuffix;
+        const downloadUrl = window.location.origin + '/index.html#session=' + sessionId;
+        
+        let qrDataUrl = '';
+        if (window.QRCode && window.QRCode.toDataURL) {
+          try {
+            qrDataUrl = await window.QRCode.toDataURL(this.currentStripDataUrl, { width: 480, margin: 2 });
+          } catch(e) {
+            qrDataUrl = this.currentStripDataUrl;
+          }
+        } else {
+          qrDataUrl = this.currentStripDataUrl;
+        }
+
+        const localSession = {
+          id: sessionId,
+          timestamp: new Date().toISOString(),
+          displayDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          names: payload.names || 'Anonymous Guests',
+          ministry: payload.ministry || 'Church Gathering',
+          dedication: payload.dedication || '',
+          timerSeconds: payload.timerSeconds || 5,
+          filterName: payload.filterName || 'Original',
+          templateName: payload.templateName || 'TAG EXALT (Pubmat)',
+          stripUrl: this.currentStripDataUrl,
+          downloadUrl: downloadUrl,
+          qrCodeDataUrl: qrDataUrl
+        };
+
+        // Save to browser LocalStorage
+        try {
+          const saved = JSON.parse(localStorage.getItem('tag_photobooth_sessions') || '[]');
+          saved.unshift(localSession);
+          localStorage.setItem('tag_photobooth_sessions', JSON.stringify(saved.slice(0, 50)));
+        } catch(e){}
+
+        this.state.currentSession = localSession;
+        this.qrCodeImg.src = qrDataUrl;
+        this.qrUrlDisplay.textContent = 'Saved to Photobooth Local Archive';
+      }
+
+      this.studioStripImg.style.opacity = '1';
+      this.switchScreen('qr');
+      this.startAutoResetTimer();
     } catch (err) {
       this.studioStripImg.style.opacity = '1';
       console.error('Error saving session:', err);
@@ -603,19 +669,33 @@ class PhotoboothApp {
   }
 
   async loadAdminSessions() {
+    let serverSessions = [];
     try {
       const res = await fetch('/api/sessions');
-      const data = await res.json();
-      this.adminSessionsList = data.sessions || [];
-
-      document.getElementById('statSessionsCount').textContent = data.total || 0;
-      const totalShots = this.adminSessionsList.reduce((acc, s) => acc + (s.rawShots ? s.rawShots.length : 4), 0);
-      document.getElementById('statPhotosCount').textContent = totalShots;
-
-      this.renderSessionsTable(this.adminSessionsList);
+      if (res.ok) {
+        const data = await res.json();
+        serverSessions = data.sessions || [];
+      }
     } catch (e) {
-      console.error('Error loading sessions:', e);
+      console.warn('Backend sessions offline, loading local storage:', e);
     }
+
+    let localSessions = [];
+    try {
+      localSessions = JSON.parse(localStorage.getItem('tag_photobooth_sessions') || '[]');
+    } catch(e){}
+
+    // Merge and deduplicate by id
+    const map = new Map();
+    serverSessions.forEach(s => map.set(s.id, s));
+    localSessions.forEach(s => { if (!map.has(s.id)) map.set(s.id, s); });
+
+    this.adminSessionsList = Array.from(map.values());
+    document.getElementById('statSessionsCount').textContent = this.adminSessionsList.length;
+    const totalShots = this.adminSessionsList.reduce((acc, s) => acc + (s.rawShots ? s.rawShots.length : 4), 0);
+    document.getElementById('statPhotosCount').textContent = totalShots;
+
+    this.renderSessionsTable(this.adminSessionsList);
   }
 
   renderSessionsTable(sessions) {
