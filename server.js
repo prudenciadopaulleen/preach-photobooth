@@ -17,9 +17,16 @@ const DATA_DIR = path.join(BASE_DIR, 'data');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 
-[STORAGE_DIR, SESSIONS_DIR, DATA_DIR].forEach(dir => {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-});
+let memorySessions = [];
+let memoryConfig = Object.assign({}, DEFAULT_CONFIG);
+
+try {
+  [STORAGE_DIR, SESSIONS_DIR, DATA_DIR].forEach(dir => {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  });
+} catch (e) {
+  console.warn('Filesystem read-only (Vercel serverless), using in-memory store:', e.message);
+}
 
 const DEFAULT_CONFIG = {
   churchName: 'TAG - The Anointed Generation',
@@ -37,40 +44,38 @@ const DEFAULT_CONFIG = {
 function loadConfig() {
   try {
     if (fs.existsSync(CONFIG_FILE)) {
-      return Object.assign({}, DEFAULT_CONFIG, JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')));
+      const disk = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+      memoryConfig = Object.assign({}, DEFAULT_CONFIG, disk);
+      return memoryConfig;
     }
-  } catch (e) {
-    console.error('Error loading config:', e);
-  }
-  saveConfig(DEFAULT_CONFIG);
-  return DEFAULT_CONFIG;
+  } catch (e) {}
+  return memoryConfig;
 }
 
 function saveConfig(cfg) {
+  memoryConfig = Object.assign({}, cfg);
   try {
     fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
-  } catch (e) {
-    console.error('Error saving config:', e);
-  }
+  } catch (e) {}
 }
 
 function loadSessions() {
   try {
     if (fs.existsSync(SESSIONS_FILE)) {
-      return JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'));
+      const disk = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'));
+      if (Array.isArray(disk) && disk.length > 0) {
+        return disk;
+      }
     }
-  } catch (e) {
-    console.error('Error loading sessions:', e);
-  }
-  return [];
+  } catch (e) {}
+  return memorySessions;
 }
 
 function saveSessions(sessions) {
+  memorySessions = sessions;
   try {
     fs.writeFileSync(SESSIONS_FILE, JSON.stringify(sessions, null, 2), 'utf8');
-  } catch (e) {
-    console.error('Error saving sessions:', e);
-  }
+  } catch (e) {}
 }
 
 function getLocalIpAddress() {
