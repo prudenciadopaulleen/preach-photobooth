@@ -1,9 +1,25 @@
 {
-  "cleanUrls": false,
+  "version": 2,
   "rewrites": [
     {
+      "source": "/api/:match*",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/download/:match*",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/d/:match*",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/storage/:match*",
+      "destination": "/api/index.js"
+    },
+    {
       "source": "/",
-      "destination": "/index.html"
+      "destination": "/public/index.html"
     }
   ]
 }
