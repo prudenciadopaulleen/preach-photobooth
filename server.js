@@ -130,7 +130,7 @@ app.get('/', (req, res) => {
   res.send('<!DOCTYPE html><html><body>TAG Photobooth Server Running</body></html>');
 });
 // Serve memory-cached session images if not found on disk (crucial for serverless environments)
-app.get('/storage/sessions/:id/:file', (req, res, next) => {
+app.get(['/storage/sessions/:id/:file', '/api/storage/sessions/:id/:file'], (req, res, next) => {
   const { id, file } = req.params;
   const sessions = loadSessions();
   const s = sessions.find(item => item.id === id);
@@ -144,7 +144,7 @@ app.get('/storage/sessions/:id/:file', (req, res, next) => {
   next();
 });
 
-app.get('/api/session-image/:id', (req, res) => {
+app.get(['/api/session-image/:id', '/session-image/:id'], (req, res) => {
   const { id } = req.params;
   const cleanId = id.replace(/\.png$/, '');
   const sessions = loadSessions();
@@ -165,7 +165,7 @@ app.get('/api/session-image/:id', (req, res) => {
 
 app.use('/storage', express.static(STORAGE_DIR));
 
-app.get('/api/system-info', (req, res) => {
+app.get(['/api/system-info', '/system-info'], (req, res) => {
   const localIp = getLocalIpAddress();
   const config = loadConfig();
   const proto = req.headers['x-forwarded-proto'] || (req.connection && req.connection.encrypted ? 'https' : 'http');
@@ -213,7 +213,7 @@ app.post('/api/config', (req, res) => {
   res.json({ success: true, config: safe });
 });
 
-app.post('/api/sessions', async (req, res) => {
+app.post(['/api/sessions', '/sessions'], async (req, res) => {
   try {
     const {
       names,
@@ -312,19 +312,19 @@ app.post('/api/sessions', async (req, res) => {
   }
 });
 
-app.get('/api/sessions', (req, res) => {
+app.get(['/api/sessions', '/sessions'], (req, res) => {
   const sessions = loadSessions();
   res.json({ total: sessions.length, sessions });
 });
 
-app.get('/api/sessions/:id', (req, res) => {
+app.get(['/api/sessions/:id', '/sessions/:id'], (req, res) => {
   const sessions = loadSessions();
   const session = sessions.find(s => s.id === req.params.id);
   if (!session) return res.status(404).json({ error: 'Session not found' });
   res.json(session);
 });
 
-app.delete('/api/sessions/:id', (req, res) => {
+app.delete(['/api/sessions/:id', '/sessions/:id'], (req, res) => {
   const { pin } = req.body;
   const config = loadConfig();
   if (pin !== config.adminPin) {
@@ -439,6 +439,10 @@ if (require.main === module) {
     console.log('TAG Photobooth Server running on http://' + localIp + ':' + PORT);
   });
 }
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found: ' + req.method + ' ' + req.url });
+});
 
 app.use((err, req, res, next) => {
   console.error('Unhandled photobooth server error:', err);
