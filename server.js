@@ -104,7 +104,16 @@ app.use(express.urlencoded({ extended: true, limit: '65mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.static(__dirname));
 
+let cachedIndexHtml = '';
+try {
+  const p = path.join(__dirname, 'index.html');
+  if (fs.existsSync(p)) cachedIndexHtml = fs.readFileSync(p, 'utf8');
+} catch (e) {}
+
 app.get('/', (req, res) => {
+  if (cachedIndexHtml) {
+    return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(cachedIndexHtml);
+  }
   const candidates = [
     path.join(__dirname, 'public', 'index.html'),
     path.join(__dirname, 'index.html')
@@ -113,11 +122,10 @@ app.get('/', (req, res) => {
     try {
       if (fs.existsSync(p)) {
         const content = fs.readFileSync(p, 'utf8');
+        cachedIndexHtml = content;
         return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(content);
       }
-    } catch (e) {
-      console.warn('Could not read index candidate:', e.message);
-    }
+    } catch (e) {}
   }
   res.send('<!DOCTYPE html><html><body>TAG Photobooth Server Running</body></html>');
 });
