@@ -442,10 +442,15 @@ class PhotoboothApp {
       this.triggerFlash();
 
       const frameCanvas = this.captureFrame();
+      const photoDataUrl = frameCanvas.toDataURL('image/jpeg', 0.95);
       const img = new Image();
-      img.src = frameCanvas.toDataURL('image/jpeg', 0.95);
+      await new Promise(res => {
+        img.onload = res;
+        img.onerror = res;
+        img.src = photoDataUrl;
+      });
       this.state.rawPhotos.push(img);
-      this.state.rawBase64s.push(img.src);
+      this.state.rawBase64s.push(photoDataUrl);
 
       // Short 1.5s preview and pause before the next shot automatically starts!
       if (shotIdx < totalShots) {
@@ -487,7 +492,16 @@ class PhotoboothApp {
 
   // Render composite strip on Canvas
   async refreshStudioStrip() {
-    const dataUrl = await window.canvasRenderer.renderPhotostrip({
+    try {
+      if (!window.canvasRenderer) {
+        console.error('canvasRenderer not loaded');
+        return;
+      }
+      if (!this.state.rawPhotos || this.state.rawPhotos.length === 0) {
+        console.warn('No photos in state to render');
+        return;
+      }
+      const dataUrl = await window.canvasRenderer.renderPhotostrip({
       photos: this.state.rawPhotos,
       template: this.state.template,
       filter: this.state.filter,
@@ -503,6 +517,9 @@ class PhotoboothApp {
 
     this.currentStripDataUrl = dataUrl;
     this.studioStripImg.src = dataUrl;
+    } catch (err) {
+      console.error('Error rendering photostrip in canvas:', err);
+    }
   }
 
   // Save session to backend and show QR code

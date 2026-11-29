@@ -427,13 +427,13 @@ class PhotoboothCanvasRenderer {
       ctx.fillStyle = '#2d180d';
       ctx.font = 'italic 26px Georgia, serif';
       const attendeeText = meta.names || 'Fellowship Guests';
-      const ministryText = meta.ministry ?  •  : '';
-      ctx.fillText(${attendeeText}, W / 2, footerY + 280);
+      const ministryText = meta.ministry ? (' • ' + meta.ministry) : '';
+      ctx.fillText(attendeeText + ministryText, W / 2, footerY + 280);
 
       if (meta.dedication) {
         ctx.font = 'italic 22px Georgia, serif';
         ctx.fillStyle = '#6e3c1d';
-        ctx.fillText(“”, W / 2, footerY + 325);
+        ctx.fillText('"' + meta.dedication + '"', W / 2, footerY + 325);
       }
 
       ctx.font = '20px monospace';
@@ -495,7 +495,7 @@ class PhotoboothCanvasRenderer {
       // Participant info
       ctx.font = '28px Georgia, serif';
       ctx.fillStyle = '#dfc3ad';
-      ctx.fillText(${meta.names || 'Beloved Guests'}, W / 2, footerY + 225);
+      ctx.fillText(meta.names || 'Beloved Guests', W / 2, footerY + 225);
 
       if (meta.ministry) {
         ctx.font = 'bold 22px sans-serif';
@@ -564,7 +564,7 @@ class PhotoboothCanvasRenderer {
 
       ctx.font = '22px sans-serif';
       ctx.fillStyle = '#7a6b58';
-      ctx.fillText(${meta.ministry || 'Fellowship'} • , W / 2, footerY + 270);
+      ctx.fillText((meta.ministry || 'Fellowship') + ' • ' + (meta.displayDate || 'DEC 12'), W / 2, footerY + 270);
     } else {
       // Minimal / Christmas fallback
       ctx.textAlign = 'center';
@@ -578,7 +578,7 @@ class PhotoboothCanvasRenderer {
       ctx.fillText(meta.names || 'Church Gathering', W / 2, footerY + 90);
       ctx.font = '24px sans-serif';
       ctx.fillStyle = '#ccc';
-      ctx.fillText(${meta.ministry || 'Ministry'} • , W / 2, footerY + 145);
+      ctx.fillText((meta.ministry || 'Ministry') + ' • ' + (meta.displayDate || 'DEC 12'), W / 2, footerY + 145);
     }
 
     // Render Stickers if any
@@ -704,7 +704,7 @@ class PhotoboothCanvasRenderer {
 
     ctx.font = 'bold 40px sans-serif';
     ctx.fillStyle = '#3e2415';
-    ctx.fillText(${meta.names || 'Church Family'} • , S / 2, S - 100);
+    ctx.fillText((meta.names || 'Church Family') + ' • ' + (meta.displayDate || 'DEC 12'), S / 2, S - 100);
 
     return this.canvas.toDataURL('image/png', 0.95);
   }
