@@ -539,6 +539,11 @@ class PhotoboothApp {
       };
 
       let sessionSaved = false;
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      const sessionId = 'TAG-' + dateStr + '-' + randomSuffix;
+      const downloadUrl = window.location.origin + '/download/' + sessionId;
+
       try {
         const res = await fetch('/api/sessions', {
           method: 'POST',
@@ -558,22 +563,22 @@ class PhotoboothApp {
         console.warn('Backend session save offline, switching to client storage:', backendErr);
       }
 
-      // Client-side fallback if backend was unavailable
+      // If backend was offline, generate QR code from the downloadUrl
       if (!sessionSaved) {
-        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-        const sessionId = 'TAG-' + dateStr + '-' + randomSuffix;
-        const downloadUrl = window.location.origin + '/index.html#session=' + sessionId;
-        
         let qrDataUrl = '';
         if (window.QRCode && window.QRCode.toDataURL) {
           try {
-            qrDataUrl = await window.QRCode.toDataURL(this.currentStripDataUrl, { width: 480, margin: 2 });
+            qrDataUrl = await window.QRCode.toDataURL(downloadUrl, {
+              width: 480,
+              margin: 2,
+              color: { dark: '#2c1e13', light: '#fffdfa' }
+            });
           } catch(e) {
-            qrDataUrl = this.currentStripDataUrl;
+            console.warn('Local QRCode error:', e);
           }
-        } else {
-          qrDataUrl = this.currentStripDataUrl;
+        }
+        if (!qrDataUrl) {
+          qrDataUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=480x480&color=2c1e13&bgcolor=fffdfa&margin=2&data=' + encodeURIComponent(downloadUrl);
         }
 
         const localSession = {
@@ -591,7 +596,6 @@ class PhotoboothApp {
           qrCodeDataUrl: qrDataUrl
         };
 
-        // Save to browser LocalStorage
         try {
           const saved = JSON.parse(localStorage.getItem('tag_photobooth_sessions') || '[]');
           saved.unshift(localSession);
@@ -600,7 +604,13 @@ class PhotoboothApp {
 
         this.state.currentSession = localSession;
         this.qrCodeImg.src = qrDataUrl;
-        this.qrUrlDisplay.textContent = 'Saved to Photobooth Local Archive';
+        this.qrUrlDisplay.textContent = downloadUrl;
+      }
+
+      // Update photostrip preview on final screen
+      const finalStripImg = document.getElementById('finalStripPreviewImg');
+      if (finalStripImg) {
+        finalStripImg.src = this.currentStripDataUrl;
       }
 
       this.studioStripImg.style.opacity = '1';
