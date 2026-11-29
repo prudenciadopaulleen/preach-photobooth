@@ -110,9 +110,16 @@ app.get('/', (req, res) => {
     path.join(__dirname, 'index.html')
   ];
   for (const p of candidates) {
-    if (fs.existsSync(p)) return res.sendFile(p);
+    try {
+      if (fs.existsSync(p)) {
+        const content = fs.readFileSync(p, 'utf8');
+        return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(content);
+      }
+    } catch (e) {
+      console.warn('Could not read index candidate:', e.message);
+    }
   }
-  res.send('TAG Photobooth is running!');
+  res.send('<!DOCTYPE html><html><body>TAG Photobooth Server Running</body></html>');
 });
 app.use('/storage', express.static(STORAGE_DIR));
 
@@ -387,5 +394,10 @@ if (require.main === module) {
     console.log('TAG Photobooth Server running on http://' + localIp + ':' + PORT);
   });
 }
+
+app.use((err, req, res, next) => {
+  console.error('Unhandled photobooth server error:', err);
+  res.status(500).json({ error: err.message || 'Internal Server Error' });
+});
 
 module.exports = app;
