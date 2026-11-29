@@ -587,7 +587,7 @@ class PhotoboothCanvasRenderer {
     return this.canvas.toDataURL('image/png', 0.95);
   }
 
-  // Render 3-Photo Wide Strip
+  // Render 3-Photo Wide Strip (1200 x 3200 px)
   renderWide3(photos, template, meta, stickers, customColor) {
     const W = 1200;
     const H = 3200;
@@ -595,24 +595,86 @@ class PhotoboothCanvasRenderer {
     this.canvas.height = H;
     const ctx = this.ctx;
 
-    // Background
-    ctx.fillStyle = customColor || (template === 'ticket-stub' ? '#4a121a' : '#e6d3be');
-    ctx.fillRect(0, 0, W, H);
+    // Theme Backgrounds
+    if (template === 'ticket-stub') {
+      ctx.fillStyle = customColor || '#4a121a';
+      ctx.fillRect(0, 0, W, H);
+
+      // Scalloped perforated ticket cuts
+      const cutRadius = 24;
+      const numCuts = 28;
+      const cutStep = H / numCuts;
+      ctx.fillStyle = '#18120d';
+      for (let y = cutStep / 2; y < H; y += cutStep) {
+        ctx.beginPath();
+        ctx.arc(0, y, cutRadius, -Math.PI / 2, Math.PI / 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(W, y, cutRadius, Math.PI / 2, -Math.PI / 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#d9b38c';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(50, 40, W - 100, H - 80);
+      ctx.setLineDash([]);
+    } else if (template === 'classic-90s') {
+      ctx.fillStyle = customColor || '#2c1e15';
+      ctx.fillRect(0, 0, W, H);
+    } else if (template === 'heavenly-grace') {
+      ctx.fillStyle = customColor || '#faf8f5';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(48, 48, W - 96, H - 96);
+    } else {
+      // Default: TAG EXALT Kraft Paper
+      ctx.fillStyle = customColor || '#e6d3be';
+      ctx.fillRect(0, 0, W, H);
+
+      for (let i = 0; i < 350; i++) {
+        const sx = Math.random() * W;
+        const sy = Math.random() * H;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(80, 50, 20, 0.05)' : 'rgba(255, 255, 255, 0.1)';
+        ctx.fillRect(sx, sy, Math.random() * 3 + 1, Math.random() * 3 + 1);
+      }
+    }
 
     const photoCount = Math.min(3, photos.length);
-    const topMargin = 220;
-    const bottomMargin = 500;
-    const sideMargin = 90;
+    const topMargin = template === 'ticket-stub' ? 320 : 180;
+    const bottomMargin = 480;
+    const sideMargin = template === 'ticket-stub' ? 100 : 80;
     const photoW = W - (sideMargin * 2);
-    const photoH = (H - topMargin - bottomMargin - (photoCount - 1) * 50) / photoCount;
+    const photoH = (H - topMargin - bottomMargin - (photoCount - 1) * 45) / photoCount;
 
     for (let i = 0; i < photoCount; i++) {
-      const py = topMargin + i * (photoH + 50);
-      ctx.fillStyle = '#fffdfa';
-      ctx.fillRect(sideMargin - 12, py - 12, photoW + 24, photoH + 24);
-      ctx.strokeStyle = '#3e2415';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(sideMargin - 12, py - 12, photoW + 24, photoH + 24);
+      const py = topMargin + i * (photoH + 45);
+
+      if (template === 'tag-exalt') {
+        ctx.fillStyle = '#fffdfa';
+        ctx.fillRect(sideMargin - 12, py - 12, photoW + 24, photoH + 24);
+        ctx.strokeStyle = '#3e2415';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sideMargin - 12, py - 12, photoW + 24, photoH + 24);
+      } else if (template === 'ticket-stub') {
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(sideMargin - 14, py - 14, photoW + 28, photoH + 28);
+        ctx.strokeStyle = '#68252d';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sideMargin - 14, py - 14, photoW + 28, photoH + 28);
+      } else if (template === 'classic-90s') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sideMargin - 16, py - 16, photoW + 32, photoH + 32);
+      } else if (template === 'heavenly-grace') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sideMargin - 10, py - 10, photoW + 20, photoH + 20);
+        ctx.strokeStyle = '#e5d19a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sideMargin - 10, py - 10, photoW + 20, photoH + 20);
+      }
 
       const img = photos[i];
       if (img) {
@@ -620,28 +682,169 @@ class PhotoboothCanvasRenderer {
         ctx.beginPath();
         ctx.rect(sideMargin, py, photoW, photoH);
         ctx.clip();
-        ctx.drawImage(img, sideMargin, py, photoW, photoH);
+
+        const imgAspect = img.width / img.height;
+        const targetAspect = photoW / photoH;
+        let dw, dh, dx, dy;
+        if (imgAspect > targetAspect) {
+          dh = photoH;
+          dw = photoH * imgAspect;
+          dx = sideMargin - (dw - photoW) / 2;
+          dy = py;
+        } else {
+          dw = photoW;
+          dh = photoW / imgAspect;
+          dx = sideMargin;
+          dy = py - (dh - photoH) / 2;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
         ctx.restore();
       }
     }
 
-    // Header
-    ctx.textAlign = 'center';
-    ctx.font = '900 64px "Arial Black", sans-serif';
-    ctx.fillStyle = '#c9541a';
-    ctx.fillText('EXALT 2026', W / 2, 130);
+    // Headers & Footers per template
+    if (template === 'ticket-stub') {
+      ctx.textAlign = 'center';
+      ctx.font = '24px serif';
+      ctx.fillStyle = '#e8c9a7';
+      ctx.fillText('★  ★  ★', W / 2, 75);
 
-    // Footer
-    const footerY = H - 420;
-    ctx.font = 'bold 44px sans-serif';
-    ctx.fillStyle = '#3e2415';
-    ctx.fillText(meta.names || 'Fellowship Guests', W / 2, footerY + 80);
-    ctx.font = '28px sans-serif';
-    ctx.fillStyle = '#7c4826';
-    ctx.fillText(meta.ministry || 'TAG - The Anointed Generation', W / 2, footerY + 140);
-    ctx.font = '22px monospace';
-    ctx.fillText(meta.displayDate || '', W / 2, footerY + 195);
+      ctx.font = 'italic bold 58px "Brush Script MT", Georgia, serif';
+      ctx.fillStyle = '#fffaf2';
+      ctx.fillText('Theater Show', W / 2, 140);
 
+      const boxY = 175;
+      const boxH = 80;
+      ctx.strokeStyle = '#e8c9a7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sideMargin, boxY, photoW, boxH);
+      ctx.beginPath();
+      ctx.moveTo(sideMargin + photoW * 0.3, boxY);
+      ctx.lineTo(sideMargin + photoW * 0.3, boxY + boxH);
+      ctx.moveTo(sideMargin + photoW * 0.6, boxY);
+      ctx.lineTo(sideMargin + photoW * 0.6, boxY + boxH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#d9b38c';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('Row', sideMargin + photoW * 0.15, boxY + 26);
+      ctx.fillText('Show', sideMargin + photoW * 0.45, boxY + 26);
+      ctx.fillText('Fellowship', sideMargin + photoW * 0.8, boxY + 26);
+
+      ctx.font = 'bold 32px "Courier New", monospace';
+      ctx.fillStyle = '#fffdf7';
+      ctx.fillText('B2', sideMargin + photoW * 0.15, boxY + 65);
+      ctx.fillText('02', sideMargin + photoW * 0.45, boxY + 65);
+      ctx.fillText('DEC 12', sideMargin + photoW * 0.8, boxY + 65);
+
+      const footerY = H - 420;
+      ctx.font = 'italic bold 64px Georgia, serif';
+      ctx.fillStyle = '#fff9f0';
+      ctx.fillText('TAG Studio', W / 2, footerY + 80);
+
+      ctx.font = '26px Georgia, serif';
+      ctx.fillStyle = '#dfc3ad';
+      ctx.fillText(meta.names || 'Beloved Guests', W / 2, footerY + 140);
+
+      const barY = footerY + 200;
+      ctx.fillStyle = '#fffdf7';
+      ctx.fillRect(W / 2 - 180, barY, 360, 55);
+      ctx.fillStyle = '#22080c';
+      let bx = W / 2 - 165;
+      while (bx < W / 2 + 165) {
+        const bw = Math.floor(Math.random() * 5) + 2;
+        ctx.fillRect(bx, barY + 4, bw, 47);
+        bx += bw + Math.floor(Math.random() * 5) + 2;
+      }
+    } else if (template === 'classic-90s') {
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 36px "Courier New", monospace';
+      ctx.fillStyle = '#e8ded4';
+      ctx.fillText("PHOTO STUDIO '90", W / 2, 95);
+
+      const footerY = H - 380;
+      ctx.font = 'bold 44px "Courier New", monospace';
+      ctx.fillStyle = '#f2a654';
+      ctx.fillText("'26 12 12", W / 2, footerY + 90);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '30px sans-serif';
+      ctx.fillText(meta.names || 'Youth Fellowship', W / 2, footerY + 160);
+
+      ctx.font = '22px sans-serif';
+      ctx.fillStyle = '#b3a092';
+      ctx.fillText(meta.ministry || 'The Anointed Generation', W / 2, footerY + 210);
+    } else if (template === 'heavenly-grace') {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(W / 2 - 4, 60, 8, 48);
+      ctx.fillRect(W / 2 - 16, 74, 32, 8);
+
+      ctx.font = 'bold 32px Georgia, serif';
+      ctx.fillStyle = '#3a3227';
+      ctx.fillText('THE ANOINTED GENERATION', W / 2, 145);
+
+      const footerY = H - 400;
+      ctx.font = 'italic 28px Georgia, serif';
+      ctx.fillStyle = '#4a4033';
+      ctx.fillText('“Every good and perfect gift is from above”', W / 2, footerY + 90);
+      ctx.font = 'bold 22px Georgia, serif';
+      ctx.fillStyle = '#8c7b64';
+      ctx.fillText('— JAMES 1:17 —', W / 2, footerY + 130);
+
+      ctx.font = 'bold 32px Georgia, serif';
+      ctx.fillStyle = '#241e17';
+      ctx.fillText(meta.names || 'Church Family', W / 2, footerY + 195);
+      ctx.font = '22px sans-serif';
+      ctx.fillStyle = '#7a6b58';
+      ctx.fillText((meta.ministry || 'Fellowship') + ' • ' + (meta.displayDate || 'DEC 12'), W / 2, footerY + 240);
+    } else {
+      // TAG EXALT Kraft
+      this.drawMusicNotes(ctx, W / 2 - 120, 95, 24, '#7c4826');
+      this.drawMusicNotes(ctx, W / 2 + 100, 95, 24, '#7c4826');
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 36px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = '#7c4826';
+      ctx.fillText('DEC 12', W / 2, 70);
+
+      ctx.font = '900 68px "Impact", "Arial Black", sans-serif';
+      ctx.fillStyle = '#d46522';
+      ctx.strokeStyle = '#3e2415';
+      ctx.lineWidth = 6;
+      ctx.strokeText('EXALT', W / 2, 135);
+      ctx.fillText('EXALT', W / 2, 135);
+
+      const footerY = H - 440;
+      this.drawAcousticGuitar(ctx, 160, footerY + 90, 170);
+
+      ctx.textAlign = 'center';
+      ctx.font = '900 50px "Arial Black", sans-serif';
+      ctx.fillStyle = '#c9541a';
+      ctx.strokeStyle = '#381e0f';
+      ctx.lineWidth = 5;
+      ctx.strokeText('LAST FELLOWSHIP', 640, footerY + 80);
+      ctx.fillText('LAST FELLOWSHIP', 640, footerY + 80);
+
+      ctx.font = 'bold 36px "Arial Black", sans-serif';
+      ctx.fillStyle = '#4a2916';
+      ctx.fillText('OF THE YEAR!', 640, footerY + 130);
+
+      ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = '#8f4b23';
+      ctx.fillText('TAG - The Anointed Generation', 640, footerY + 180);
+
+      ctx.fillStyle = '#2d180d';
+      ctx.font = 'italic 26px Georgia, serif';
+      const attendeeText = meta.names || 'Fellowship Guests';
+      const ministryText = meta.ministry ? (' • ' + meta.ministry) : '';
+      ctx.fillText(attendeeText + ministryText, W / 2, footerY + 250);
+
+      ctx.font = '20px monospace';
+      ctx.fillStyle = '#8c6751';
+      ctx.fillText(meta.displayDate || new Date().toLocaleDateString(), W / 2, footerY + 310);
+    }
+
+    this.drawStickersBadges(ctx, stickers, W, H);
     return this.canvas.toDataURL('image/png', 0.95);
   }
 
@@ -652,12 +855,30 @@ class PhotoboothCanvasRenderer {
     this.canvas.height = S;
     const ctx = this.ctx;
 
-    ctx.fillStyle = customColor || '#e8ded4';
-    ctx.fillRect(0, 0, S, S);
+    if (template === 'ticket-stub') {
+      ctx.fillStyle = customColor || '#4a121a';
+      ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = '#d9b38c';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.strokeRect(50, 50, S - 100, S - 100);
+      ctx.setLineDash([]);
+    } else if (template === 'classic-90s') {
+      ctx.fillStyle = customColor || '#2c1e15';
+      ctx.fillRect(0, 0, S, S);
+    } else if (template === 'heavenly-grace') {
+      ctx.fillStyle = customColor || '#faf8f5';
+      ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(45, 45, S - 90, S - 90);
+    } else {
+      ctx.fillStyle = customColor || '#e6d3be';
+      ctx.fillRect(0, 0, S, S);
+    }
 
     const margin = 120;
     const gap = 80;
-    const bottomBanner = 340;
     const photoSize = (S - (margin * 2) - gap) / 2;
 
     const coords = [
@@ -669,11 +890,25 @@ class PhotoboothCanvasRenderer {
 
     for (let i = 0; i < 4; i++) {
       const c = coords[i];
-      ctx.fillStyle = '#fffdfa';
-      ctx.fillRect(c.x - 12, c.y - 12, photoSize + 24, photoSize + 24);
-      ctx.strokeStyle = '#3e2415';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(c.x - 12, c.y - 12, photoSize + 24, photoSize + 24);
+      if (template === 'ticket-stub') {
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(c.x - 14, c.y - 14, photoSize + 28, photoSize + 28);
+        ctx.strokeStyle = '#68252d';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(c.x - 14, c.y - 14, photoSize + 28, photoSize + 28);
+      } else if (template === 'heavenly-grace') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(c.x - 10, c.y - 10, photoSize + 20, photoSize + 20);
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(c.x - 10, c.y - 10, photoSize + 20, photoSize + 20);
+      } else {
+        ctx.fillStyle = '#fffdfa';
+        ctx.fillRect(c.x - 12, c.y - 12, photoSize + 24, photoSize + 24);
+        ctx.strokeStyle = '#3e2415';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(c.x - 12, c.y - 12, photoSize + 24, photoSize + 24);
+      }
 
       const img = photos[i];
       if (img) {
@@ -688,14 +923,37 @@ class PhotoboothCanvasRenderer {
 
     // Bottom banner
     ctx.textAlign = 'center';
-    ctx.font = '900 68px "Arial Black", sans-serif';
-    ctx.fillStyle = '#c9541a';
-    ctx.fillText('TAG EXALT • DEC 12', S / 2, S - 180);
+    if (template === 'ticket-stub') {
+      ctx.font = 'italic bold 64px Georgia, serif';
+      ctx.fillStyle = '#fff9f0';
+      ctx.fillText('TAG Studio • Theater Ticket', S / 2, S - 160);
+      ctx.font = 'bold 36px Georgia, serif';
+      ctx.fillStyle = '#dfc3ad';
+      ctx.fillText((meta.names || 'Fellowship Guests') + ' • DEC 12', S / 2, S - 90);
+    } else if (template === 'classic-90s') {
+      ctx.font = 'bold 52px "Courier New", monospace';
+      ctx.fillStyle = '#f2a654';
+      ctx.fillText("'26 12 12 • PHOTO STUDIO '90", S / 2, S - 160);
+      ctx.font = '36px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText((meta.names || 'Youth Fellowship'), S / 2, S - 90);
+    } else if (template === 'heavenly-grace') {
+      ctx.font = 'italic 40px Georgia, serif';
+      ctx.fillStyle = '#3a3227';
+      ctx.fillText('“Every good and perfect gift is from above”', S / 2, S - 160);
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillStyle = '#8c7b64';
+      ctx.fillText((meta.names || 'Church Family') + ' • ' + (meta.displayDate || 'DEC 12'), S / 2, S - 90);
+    } else {
+      ctx.font = '900 68px "Arial Black", sans-serif';
+      ctx.fillStyle = '#c9541a';
+      ctx.fillText('TAG EXALT • DEC 12', S / 2, S - 160);
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillStyle = '#3e2415';
+      ctx.fillText((meta.names || 'Church Family') + ' • ' + (meta.displayDate || 'DEC 12'), S / 2, S - 90);
+    }
 
-    ctx.font = 'bold 40px sans-serif';
-    ctx.fillStyle = '#3e2415';
-    ctx.fillText((meta.names || 'Church Family') + ' • ' + (meta.displayDate || 'DEC 12'), S / 2, S - 100);
-
+    this.drawStickersBadges(ctx, stickers, S, S);
     return this.canvas.toDataURL('image/png', 0.95);
   }
 

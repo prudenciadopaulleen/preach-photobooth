@@ -186,22 +186,24 @@ class PhotoboothApp {
     // 4. Customization & Filter Studio
     const filterBtns = document.querySelectorAll('#filterGrid .filter-btn');
     filterBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
         window.sounds.playTap();
+        const targetBtn = e.currentTarget;
         filterBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        this.state.filter = btn.dataset.filter;
+        targetBtn.classList.add('active');
+        this.state.filter = targetBtn.dataset.filter;
         this.refreshStudioStrip();
       });
     });
 
     const studioTemplateBtns = document.querySelectorAll('#studioTemplateGrid .filter-btn');
     studioTemplateBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
         window.sounds.playTap();
+        const targetBtn = e.currentTarget;
         studioTemplateBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        this.state.template = btn.dataset.template;
+        targetBtn.classList.add('active');
+        this.state.template = targetBtn.dataset.template;
         this.refreshStudioStrip();
       });
     });
@@ -485,6 +487,15 @@ class PhotoboothApp {
 
     // Transition to Customization Studio
     this.switchScreen('studio');
+
+    // Synchronize active buttons in studio controls to state
+    document.querySelectorAll('#studioTemplateGrid .filter-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.template === this.state.template);
+    });
+    document.querySelectorAll('#filterGrid .filter-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.filter === this.state.filter);
+    });
+
     await this.refreshStudioStrip();
   }
 
