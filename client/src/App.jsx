@@ -907,81 +907,6 @@ function QrScreen({
     document.body.removeChild(link);
   };
 
-  const handlePrintStrip = () => {
-    if (!finalImageUrl) return;
-    let printFrame = document.getElementById('tagPrintFrame');
-    if (printFrame) printFrame.remove();
-
-    printFrame = document.createElement('iframe');
-    printFrame.id = 'tagPrintFrame';
-    printFrame.style.position = 'fixed';
-    printFrame.style.right = '0';
-    printFrame.style.bottom = '0';
-    printFrame.style.width = '0';
-    printFrame.style.height = '0';
-    printFrame.style.border = '0';
-    document.body.appendChild(printFrame);
-
-    const doc = printFrame.contentWindow.document;
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>TAG Photostrip</title>
-          <style>
-            @page {
-              size: portrait;
-              margin: 0;
-            }
-            * {
-              box-sizing: border-box;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
-            }
-            html, body {
-              margin: 0 !important;
-              padding: 0 !important;
-              width: 100%;
-              height: 100%;
-              overflow: hidden !important;
-              background: #ffffff;
-              page-break-after: avoid !important;
-              page-break-before: avoid !important;
-              break-inside: avoid !important;
-            }
-            .print-sheet {
-              width: 100vw;
-              height: 99vh;
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              overflow: hidden;
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-            img {
-              max-width: 98vw;
-              max-height: 98vh;
-              width: auto;
-              height: auto;
-              object-fit: contain;
-              display: block;
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="print-sheet">
-            <img src="${finalImageUrl}" onload="setTimeout(function(){ window.focus(); window.print(); }, 80);" />
-          </div>
-        </body>
-      </html>
-    `);
-    doc.close();
-  };
-
   const pct = Math.max(0, Math.min(100, (autoResetLeft / autoResetMax) * 100));
 
   return (
@@ -1159,13 +1084,6 @@ function QrScreen({
             onClick={onEndSession}
           >
             END / Next Group
-          </Button>
-          <Button
-            type="button"
-            className="btn-tag-outline w-100"
-            onClick={handlePrintStrip}
-          >
-            Print Strip
           </Button>
         </Col>
       </Row>
