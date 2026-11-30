@@ -1,0 +1,9 @@
+{
+  "name": "preach-photobooth",
+  "version": "2.0.0",
+  "private": true,
+  "description": "TAG — The Anointed Generation (December 12, 2026) Offline-Ready & Vercel-Ready Photobooth",
+  "scripts": {
+    "build": "node -e \"const fs=require('fs');if(fs.existsSync('client/package-lock.json'))fs.unlinkSync('client/package-lock.json');\" && npm install --prefix client && npm run build --prefix client"
+  }
+}

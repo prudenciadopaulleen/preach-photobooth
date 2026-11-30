@@ -1,9 +1,17 @@
 {
-  "installCommand": "npm install --prefix client",
-  "buildCommand": "npm run build --prefix client",
+  "version": 2,
+  "framework": null,
+  "installCommand": "echo skip-root-install",
+  "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index.js" },
-    { "source": "/download/:filename", "destination": "/api/index.js" }
+    {
+      "source": "/api/:match*",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/download/:match*",
+      "destination": "/api/index.js"
+    }
   ]
 }
