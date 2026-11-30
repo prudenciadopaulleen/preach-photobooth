@@ -254,20 +254,36 @@ class PhotoboothApp {
     });
 
     // 5. Result & QR Screen
-    document.getElementById('doneNextGroupBtn').addEventListener('click', () => {
-      window.sounds.playTap();
-      this.resetToStandby();
-    });
+    const doneNextGroupBtn = document.getElementById('doneNextGroupBtn');
+    if (doneNextGroupBtn) {
+      doneNextGroupBtn.addEventListener('click', () => {
+        window.sounds.playTap();
+        this.resetToStandby();
+      });
+    }
 
-    document.getElementById('downloadLocalBtn').addEventListener('click', () => {
-      window.sounds.playTap();
-      if (this.currentStripDataUrl) {
-        const a = document.createElement('a');
-        a.href = this.currentStripDataUrl;
-        a.download = `TAG_${Date.now()}_photostrip.png`;
-        a.click();
-      }
-    });
+    const printStripBtn = document.getElementById('printStripBtn');
+    if (printStripBtn) {
+      printStripBtn.addEventListener('click', () => {
+        window.sounds.playTap();
+        this.printPhotostrip();
+      });
+    }
+
+    const downloadLocalBtn = document.getElementById('downloadLocalBtn');
+    if (downloadLocalBtn) {
+      downloadLocalBtn.addEventListener('click', () => {
+        window.sounds.playTap();
+        if (this.currentStripDataUrl) {
+          const a = document.createElement('a');
+          a.href = this.currentStripDataUrl;
+          a.download = `TAG_${Date.now()}_photostrip.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+      });
+    }
 
     // 6. Admin Portal
     document.getElementById('adminModalOpenBtn').addEventListener('click', () => {
@@ -667,6 +683,54 @@ class PhotoboothApp {
         this.resetToStandby();
       }
     }, 1000);
+  }
+
+  printPhotostrip() {
+    if (!this.currentStripDataUrl) {
+      alert('Photostrip is not ready to print yet.');
+      return;
+    }
+    
+    let printFrame = document.getElementById('photoboothPrintFrame');
+    if (printFrame) {
+      printFrame.remove();
+    }
+
+    printFrame = document.createElement('iframe');
+    printFrame.id = 'photoboothPrintFrame';
+    printFrame.style.position = 'fixed';
+    printFrame.style.right = '0';
+    printFrame.style.bottom = '0';
+    printFrame.style.width = '0';
+    printFrame.style.height = '0';
+    printFrame.style.border = '0';
+    document.body.appendChild(printFrame);
+
+    const doc = printFrame.contentWindow.document;
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>TAG EXALT Photostrip</title>
+          <style>
+            @page { size: auto; margin: 0; }
+            body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; background: #fff; }
+            img { max-width: 100%; height: auto; display: block; }
+          </style>
+        </head>
+        <body>
+          <img src="${this.currentStripDataUrl}" onload="window.print();" />
+        </body>
+      </html>
+    `);
+    doc.close();
+
+    setTimeout(() => {
+      if (document.body.contains(printFrame)) {
+        document.body.removeChild(printFrame);
+      }
+    }, 60000);
   }
 
   resetToStandby() {

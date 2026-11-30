@@ -381,51 +381,43 @@
       </div>
     </section>
 
-    <!-- 6. QR CODE & RESULT SCREEN -->
+        <!-- 6. QR CODE & RESULT SCREEN -->
     <section class="screen" id="screen-qr">
-      <div class="qr-screen-wrap" style="max-width:880px;">
-        <div class="qr-card">
-          <div class="event-pill" style="margin-bottom:12px;">Scan & Save</div>
-          <h2 class="card-title" style="font-size:28px;">Your Photo Strip is Ready!</h2>
-          <p class="card-subtitle" style="margin-bottom:16px;">
-            Open your phone camera and scan the QR code to save your high-resolution photostrip directly to your phone.
-          </p>
+      <div class="masterpiece-screen-container">
+        <h1 class="masterpiece-heading">YOUR MASTERPIECE IS READY</h1>
 
-          <div class="qr-content-grid" style="display:flex;gap:36px;align-items:center;justify-content:center;flex-wrap:wrap;margin:16px 0;width:100%;">
-            <!-- Left Column: Photostrip Preview -->
-            <div style="max-width:240px;width:100%;border-radius:14px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.6);border:2px solid #433328;">
-              <img id="finalStripPreviewImg" style="width:100%;height:auto;display:block;" alt="Your Photostrip" />
-            </div>
-
-            <!-- Right Column: Sharp QR Code & Download Actions -->
-            <div style="display:flex;flex-direction:column;align-items:center;max-width:340px;width:100%;">
-              <div class="qr-frame" style="max-width:260px;margin:0 0 14px 0;padding:12px;background:#fffdfa;border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,0.45);">
-                <img id="qrCodeImg" alt="QR Code" style="width:100%;aspect-ratio:1/1;display:block;border-radius:8px;" />
-              </div>
-
-              <p style="font-size:13px;color:#fcece0;font-weight:600;margin-bottom:6px;word-break:break-all;text-align:center;" id="qrUrlDisplay">
-                Scan with your phone camera
-              </p>
-              <p style="font-size:12px;color:var(--text-muted);margin-bottom:18px;text-align:center;">
-                Point your phone camera to download instantly
-              </p>
-
-              <div class="btn-row" style="width:100%;display:flex;gap:10px;">
-                <button class="btn btn-secondary" id="downloadLocalBtn" style="padding:12px;font-size:14px;flex:1;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  Save to PC
-                </button>
-                <button class="btn btn-primary" id="doneNextGroupBtn" style="padding:12px 18px;font-size:14px;flex:1.2;">
-                  Next Group
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
-              </div>
-            </div>
+        <div class="masterpiece-body">
+          <!-- Left: Strip Preview -->
+          <div class="masterpiece-strip-frame">
+            <img id="finalStripPreviewImg" class="masterpiece-strip-image" alt="Your Photostrip" />
           </div>
 
-          <div class="auto-reset-bar" style="margin-top:16px;">
-            Screen will automatically reset for the next group in <span id="autoResetTimer">60</span>s
+          <!-- Right: QR Code & Download Prompt -->
+          <div class="masterpiece-qr-section">
+            <div class="masterpiece-qr-box">
+              <img id="qrCodeImg" class="masterpiece-qr-image" alt="Scan to Download QR Code" />
+            </div>
+            <div class="masterpiece-qr-caption">SCAN TO DOWNLOAD</div>
+            <div id="qrUrlDisplay" style="display:none;"></div>
           </div>
+        </div>
+
+        <!-- Action Buttons: PRINT and DONE -->
+        <div class="masterpiece-actions">
+          <button class="masterpiece-pill-btn" id="printStripBtn" type="button">
+            PRINT &#128424;
+          </button>
+          <button class="masterpiece-pill-btn" id="doneNextGroupBtn" type="button">
+            DONE &check;
+          </button>
+        </div>
+
+        <!-- Hidden fallback for downloadLocalBtn to ensure backward compatibility -->
+        <button id="downloadLocalBtn" style="display:none;" type="button"></button>
+
+        <!-- Kiosk Auto Reset Timer -->
+        <div class="masterpiece-timer-bar">
+          Screen auto-resets in <span id="autoResetTimer">60</span>s
         </div>
       </div>
     </section>
