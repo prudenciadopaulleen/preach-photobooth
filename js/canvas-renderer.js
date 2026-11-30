@@ -223,6 +223,62 @@ class PhotoboothCanvasRenderer {
     ctx.restore();
   }
 
+  // Render Stickers in designated non-overlapping perimeter badge positions
+  drawStickersBadges(ctx, stickers, W, H) {
+    if (!stickers || stickers.length === 0) return;
+
+    // Fixed perimeter badge slots that do not obscure photos or primary titles
+    const slots = [
+      { x: W - 150, y: 75, angle: 0.04 },             // Top Right
+      { x: 150, y: 75, angle: -0.04 },              // Top Left
+      { x: 170, y: H - 520, angle: -0.05 },          // Lower Left Above Footer
+      { x: W - 170, y: H - 520, angle: 0.05 }        // Lower Right Above Footer
+    ];
+
+    stickers.slice(0, 4).forEach((st, idx) => {
+      const slot = slots[idx];
+      if (!slot) return;
+      ctx.save();
+      ctx.translate(slot.x, slot.y);
+      ctx.rotate(slot.angle);
+
+      const label = st.text || st;
+      ctx.font = 'bold 26px "Trebuchet MS", Arial, sans-serif';
+      const textWidth = ctx.measureText ? ctx.measureText(label).width : 100;
+      const pillW = textWidth + 44;
+      const pillH = 46;
+
+      // Badge shadow
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+
+      // Badge enamel background
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 23);
+      } else if (typeof ctx.rect === 'function') {
+        ctx.rect(-pillW / 2, -pillH / 2, pillW, pillH);
+      }
+      ctx.fill();
+
+      // Badge metallic rim
+      ctx.shadowColor = 'transparent';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#d4af37'; // Warm gold metallic border
+      ctx.stroke();
+
+      // Badge inner text
+      ctx.fillStyle = '#2d180d';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, 1);
+
+      ctx.restore();
+    });
+  }
+
   // Main Render Function: takes photos array, template, filter, metadata
   async renderPhotostrip({
     photos,             // Array of Image elements
@@ -959,9 +1015,7 @@ class PhotoboothCanvasRenderer {
 
   // Render Twin Strip (Side-by-side twin 2x6 strips: 2400 x 3600 px)
   renderTwinStrip(photos, template, meta, stickers, customColor) {
-    const singleDataUrl = this.renderClassic4(photos, template, meta, stickers, customColor);
-    const img = new Image();
-    img.src = singleDataUrl;
+    this.renderClassic4(photos, template, meta, stickers, customColor);
 
     const twinCanvas = document.createElement('canvas');
     twinCanvas.width = 2400;
