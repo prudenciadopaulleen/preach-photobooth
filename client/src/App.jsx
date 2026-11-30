@@ -96,9 +96,17 @@ function KioskTopBar({
   onToggleFullscreen
 }) {
   const currentIdx = FLOW_STEPS.findIndex((s) => s.key === screen);
+  const currentStep = FLOW_STEPS[currentIdx] || FLOW_STEPS[0];
 
   return (
     <header className="kiosk-topbar">
+      <div className="mobile-step-indicator">
+        <span className="mobile-step-pill">
+          Step {currentIdx + 1} / {FLOW_STEPS.length}
+        </span>
+        <span>{currentStep.label}</span>
+      </div>
+
       <nav className="step-stepper" aria-label="Photobooth steps">
         {FLOW_STEPS.map((step, idx) => {
           const isDone = idx < currentIdx;
@@ -1094,10 +1102,22 @@ function QrScreen({
         </Col>
 
         {/* Far-Right / Bottom Actions */}
-        <Col lg={3} className="d-flex flex-column align-items-stretch justify-content-center gap-3">
+        <Col lg={3} className="d-flex flex-column align-items-stretch justify-content-center gap-2">
           <Button
             type="button"
             className="btn-tag-primary w-100"
+            onClick={handleLocalFallbackDownload}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Photo</span>
+          </Button>
+          <Button
+            type="button"
+            className="btn-tag-secondary w-100"
             onClick={onEndSession}
           >
             END / Next Group
@@ -1108,13 +1128,6 @@ function QrScreen({
             onClick={handlePrintStrip}
           >
             Print Strip
-          </Button>
-          <Button
-            type="button"
-            className="btn-tag-outline w-100"
-            onClick={handleLocalFallbackDownload}
-          >
-            Save Copy on Laptop
           </Button>
         </Col>
       </Row>
