@@ -1,0 +1,9 @@
+{
+  "installCommand": "npm install --prefix client",
+  "buildCommand": "npm run build --prefix client",
+  "outputDirectory": "client/dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index.js" },
+    { "source": "/download/:filename", "destination": "/api/index.js" }
+  ]
+}
