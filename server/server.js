@@ -6,7 +6,21 @@ const os = require('os');
 
 const HOST = '0.0.0.0';
 const PORT = Number(process.env.PORT) || 5000;
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+const WIFI_SSID = (process.env.WIFI_SSID || '').trim();
+const WIFI_PASSWORD = (process.env.WIFI_PASSWORD || '').trim();
+const WIFI_SECURITY = (process.env.WIFI_SECURITY || 'WPA').trim().toUpperCase();
 const SAVED_PHOTOS_DIR = path.join(__dirname, 'saved_photos');
+
+function escapeWifiField(val) {
+  return String(val || '').replace(/([\\;,:"])/g, '\\$1');
+}
+
+function getWifiQrString() {
+  if (!WIFI_SSID) return '';
+  const authType = WIFI_PASSWORD ? WIFI_SECURITY : 'nopass';
+  return `WIFI:T:${authType};S:${escapeWifiField(WIFI_SSID)};P:${escapeWifiField(WIFI_PASSWORD)};;`;
+}
 
 // Ensure documentation directory exists on startup
 fs.mkdirSync(SAVED_PHOTOS_DIR, { recursive: true });
@@ -93,6 +107,9 @@ app.get('/api/health', (req, res) => {
     ok: true,
     lanIp: getLocalIPv4(),
     port: PORT,
+    publicUrl: PUBLIC_URL || null,
+    isPublicUrl: Boolean(PUBLIC_URL),
+    wifiSsid: WIFI_SSID || null,
     savedPhotosDir: SAVED_PHOTOS_DIR
   });
 });
@@ -132,7 +149,9 @@ app.post('/api/save-photo', (req, res) => {
     }
 
     const lanIp = getLocalIPv4();
-    const downloadUrl = `http://${lanIp}:${PORT}/download/${encodeURIComponent(filename)}`;
+    const baseUrl = PUBLIC_URL || `http://${lanIp}:${PORT}`;
+    const downloadUrl = `${baseUrl}/download/${encodeURIComponent(filename)}`;
+    const wifiQrString = getWifiQrString();
 
     console.log(
       `[Saved] ${filename} (+${rawFilenames.length} raw shots) -> ${downloadUrl}`
@@ -143,6 +162,9 @@ app.post('/api/save-photo', (req, res) => {
       filename,
       rawFilenames,
       lanIp,
+      isPublicUrl: Boolean(PUBLIC_URL),
+      wifiSsid: WIFI_SSID || '',
+      wifiQrString,
       downloadUrl
     });
   } catch (err) {
@@ -179,6 +201,12 @@ app.listen(PORT, HOST, () => {
   console.log('----------------------------------------------------');
   console.log(` Local URL   : http://localhost:${PORT}`);
   console.log(` LAN QR URL  : http://${lanIp}:${PORT}`);
+  if (PUBLIC_URL) {
+    console.log(` Public QR   : ${PUBLIC_URL} (Works on 4G/5G Mobile Data!)`);
+  }
+  if (WIFI_SSID) {
+    console.log(` Wi-Fi QR    : Enabled for SSID "${WIFI_SSID}"`);
+  }
   console.log(` Saved Photos: ${SAVED_PHOTOS_DIR}`);
   console.log('====================================================');
 });

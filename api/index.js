@@ -96,7 +96,7 @@ module.exports = async function handler(req, res) {
 
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json');
-      return res.end(JSON.stringify({ success: true, filename, downloadUrl }));
+      return res.end(JSON.stringify({ success: true, filename, downloadUrl, isPublicUrl: true }));
     } catch (err) {
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');

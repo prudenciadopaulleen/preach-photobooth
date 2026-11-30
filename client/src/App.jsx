@@ -896,6 +896,7 @@ function QrScreen({
   onEndSession,
   onRetrySave
 }) {
+  const [showWifiQr, setShowWifiQr] = useState(false);
   const handleLocalFallbackDownload = () => {
     if (!finalImageUrl) return;
     const link = document.createElement('a');
@@ -1023,6 +1024,22 @@ function QrScreen({
                   Saving to event laptop...
                 </div>
               </div>
+            ) : showWifiQr && saveState.wifiQrString ? (
+              <div className="d-flex flex-column align-items-center">
+                <QRCodeSVG
+                  value={saveState.wifiQrString}
+                  size={200}
+                  fgColor={PALETTE.oxblood}
+                  bgColor="#FFFFFF"
+                  level="M"
+                />
+                <div
+                  className="mt-2 fw-bold text-center"
+                  style={{ color: PALETTE.oxblood, fontSize: '0.84rem' }}
+                >
+                  Scan to join Wi-Fi: {saveState.wifiSsid}
+                </div>
+              </div>
             ) : saveState.downloadUrl ? (
               <QRCodeSVG
                 value={saveState.downloadUrl}
@@ -1058,8 +1075,29 @@ function QrScreen({
             className="fw-bold mb-2"
             style={{ color: PALETTE.crimson, fontSize: '1.02rem' }}
           >
-            Scan with your phone camera to download your photo
+            {showWifiQr
+              ? 'Step 1: Scan to join event Wi-Fi, then tap Back to Photo QR'
+              : 'Scan with your phone camera to download your photo'}
           </p>
+
+          {saveState.downloadUrl && (
+            <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start gap-2 mb-2">
+              <span className="saved-filename-pill">
+                {saveState.isPublicUrl
+                  ? '✓ Works on 4G/5G Mobile Data (No Wi-Fi Needed)'
+                  : 'Connect to Event Wi-Fi to Scan'}
+              </span>
+              {!saveState.isPublicUrl && saveState.wifiQrString && (
+                <button
+                  type="button"
+                  className="pose-chip-btn"
+                  onClick={() => setShowWifiQr((v) => !v)}
+                >
+                  {showWifiQr ? 'Back to Photo QR' : 'Need Wi-Fi? Show Join QR'}
+                </button>
+              )}
+            </div>
+          )}
 
           {saveState.filename && (
             <div className="d-inline-block saved-filename-pill mb-2">
@@ -1161,6 +1199,9 @@ export default function App() {
     loading: false,
     filename: '',
     downloadUrl: '',
+    isPublicUrl: false,
+    wifiSsid: '',
+    wifiQrString: '',
     error: ''
   });
   const [autoResetLeft, setAutoResetLeft] = useState(AUTO_RESET_SECONDS);
@@ -1322,6 +1363,9 @@ export default function App() {
         loading: false,
         filename: data.filename,
         downloadUrl: data.downloadUrl,
+        isPublicUrl: Boolean(data.isPublicUrl),
+        wifiSsid: data.wifiSsid || '',
+        wifiQrString: data.wifiQrString || '',
         error: ''
       });
     } catch (err) {

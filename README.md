@@ -79,3 +79,43 @@ All 5 frames are rendered procedurally via HTML5 Canvas out of the box. If you w
    - `layout-d.png` (`1200x1800` px) — Editorial Cover (1 pose)
    - `layout-e.png` (`1200x1800` px) — Duo Split (2 poses)
 2. Keep the photo slot windows transparent so captured photos appear underneath.
+
+---
+
+## Option A: Let Guests Download on 4G/5G Mobile Data (No Wi-Fi Needed!)
+
+If the event laptop has internet (e.g., connected to a staff phone's hotspot), you can keep **100% local auto-saving** to `server/saved_photos/` while giving guests a public HTTPS QR code that works on their own mobile data:
+
+1. Start a free Cloudflare Quick Tunnel in a terminal:
+   ```bash
+   npx cloudflared tunnel --url http://localhost:5000
+   ```
+   *(Or install `cloudflared` once via `winget install Cloudflare.cloudflared`.)*
+2. Copy the `https://....trycloudflare.com` URL it prints and start `server/` with `PUBLIC_URL`:
+   - **Command Prompt (cmd):**
+     ```cmd
+     cd server
+     set PUBLIC_URL=https://your-url.trycloudflare.com
+     npm start
+     ```
+   - **PowerShell:**
+     ```powershell
+     cd server
+     $env:PUBLIC_URL="https://your-url.trycloudflare.com"
+     npm start
+     ```
+
+---
+
+## Option B: 100% Offline Venue — Built-In Wi-Fi Auto-Join QR
+
+If there is zero internet at the venue, turn on your laptop's Mobile Hotspot and pass `WIFI_SSID` and `WIFI_PASSWORD` when starting `server/`:
+
+```powershell
+cd server
+$env:WIFI_SSID="TAG_Photobooth"
+$env:WIFI_PASSWORD="tag2026"
+npm start
+```
+
+Screen 4 will automatically display a **"Need Wi-Fi? Show Join QR"** button so guests can scan once to join your hotspot in 2 seconds before scanning their photo QR!
