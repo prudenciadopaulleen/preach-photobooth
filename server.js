@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const QRCode = require('qrcode');
-const { ZipArchive } = require('archiver');
+// archiver dynamically imported on demand to support ESM
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -344,10 +344,12 @@ app.delete(['/api/sessions/:id', '/sessions/:id'], (req, res) => {
   res.json({ success: true, message: 'Session deleted' });
 });
 
-app.get('/api/export/zip', (req, res) => {
+app.get('/api/export/zip', async (req, res) => {
   const sessions = loadSessions();
   const config = loadConfig();
-  const archive = new ZipArchive({ zlib: { level: 9 } });
+  const archiverModule = await import('archiver');
+  const ArchiveClass = archiverModule.ZipArchive || archiverModule.default || archiverModule;
+  const archive = new ArchiveClass({ zlib: { level: 9 } });
   const filename = config.churchName.replace(/[^a-zA-Z0-9]/g, '_') + '_Photobooth_Archive.zip';
 
   res.attachment(filename);
