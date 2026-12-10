@@ -243,18 +243,18 @@ function drawFrame1Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header Eyebrow + Stars
-  const topY = isWide ? 96 : 68;
+  // Top Header: Prominent centered EXALT flanked by scarlet stars
+  const topY = isWide ? 107 : 79;
   ctx.save();
   ctx.fillStyle = PALETTE.oxblood;
-  ctx.font = `800 ${isWide ? 30 : 18}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.font = `800 ${isWide ? 56 : 36}px "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('TAG  ·  DEC 12, 2026', W / 2, topY);
+  ctx.fillText('EXALT', W / 2, topY);
 
-  const starOffset = isWide ? 245 : 155;
-  drawStar(ctx, W / 2 - starOffset, topY, isWide ? 14 : 9, PALETTE.scarlet);
-  drawStar(ctx, W / 2 + starOffset, topY, isWide ? 14 : 9, PALETTE.scarlet);
+  const starOffset = isWide ? 155 : 102;
+  drawStar(ctx, W / 2 - starOffset, topY - 2, isWide ? 14 : 9.5, PALETTE.scarlet);
+  drawStar(ctx, W / 2 + starOffset, topY - 2, isWide ? 14 : 9.5, PALETTE.scarlet);
   ctx.restore();
 
   // Bottom Signature & 5-Star Accent Row
@@ -364,20 +364,25 @@ function drawFrame2Foreground(ctx, layout) {
   const { width: W, height: H, slots } = layout;
   const isWide = W >= 1000;
 
-  // Top Header Ribbon
+  // Top Header Ribbon: Prominent centered EXALT with sparkles
   ctx.save();
-  const pillW = isWide ? 520 : 340;
-  const pillH = isWide ? 56 : 42;
-  const pillY = isWide ? 52 : 34;
+  const pillW = isWide ? 360 : 236;
+  const pillH = isWide ? 62 : 44;
+  const pillY = isWide ? 48 : 34;
+  const pillMidY = pillY + pillH / 2;
   ctx.fillStyle = PALETTE.oxblood;
   drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, pillH, pillH / 2);
   ctx.fill();
 
   ctx.fillStyle = PALETTE.offWhite;
-  ctx.font = `800 ${isWide ? 24 : 16}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.font = `800 ${isWide ? 38 : 26}px "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('DEC 12 · 2026 MEMORIES', W / 2, pillY + pillH / 2);
+  ctx.fillText('EXALT', W / 2, pillMidY);
+
+  const spOffset = isWide ? 128 : 84;
+  drawSparkle(ctx, W / 2 - spOffset, pillMidY, isWide ? 11 : 8, PALETTE.blushRose);
+  drawSparkle(ctx, W / 2 + spOffset, pillMidY, isWide ? 11 : 8, PALETTE.blushRose);
   ctx.restore();
 
   // Washi tape accents on slot top corners + mini heart on Polaroid chin
@@ -553,19 +558,19 @@ function drawFrame3Foreground(ctx, layout) {
   ctx.fillText('TAG SAFETY FILM 400  •  ◄ 12A  •  EXALT 2026', 0, 0);
   ctx.restore();
 
-  // Top Clapperboard Header
-  drawClapperboardIcon(ctx, isWide ? 104 : 78, isWide ? 48 : 34, isWide ? 1.35 : 1);
+  // Top Clapperboard Header: Left-aligned bold EXALT + right 35mm badge
+  drawClapperboardIcon(ctx, isWide ? 104 : 78, isWide ? 44 : 36, isWide ? 1.35 : 1);
   ctx.save();
   ctx.fillStyle = PALETTE.offWhite;
-  ctx.font = `800 ${isWide ? 32 : 21}px "Courier New", monospace`;
+  ctx.font = `900 ${isWide ? 54 : 36}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('ROLL 12 · TAG 2026', isWide ? 174 : 130, isWide ? 76 : 54);
+  ctx.fillText('EXALT', isWide ? 174 : 128, isWide ? 72 : 56);
 
   ctx.fillStyle = PALETTE.blushRose;
-  ctx.font = `700 ${isWide ? 20 : 13}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.font = `700 ${isWide ? 20 : 13}px "Courier New", monospace`;
   ctx.textAlign = 'right';
-  ctx.fillText('35MM EDITION', isWide ? W - 104 : W - 76, isWide ? 76 : 54);
+  ctx.fillText('ROLL 12 · 35MM', isWide ? W - 104 : W - 76, isWide ? 72 : 56);
   ctx.restore();
 
   // Off-white frame border + frame number / pose caption under each slot
@@ -748,21 +753,21 @@ function drawFrame4Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header: ENTER CODE: 121226 + Barcode
+  // Top Header: Bold left-aligned EXALT + code caption opposite barcode
   ctx.save();
   ctx.fillStyle = '#F4F3F1';
-  ctx.font = `800 ${isWide ? 36 : 22}px "Playfair Display", Georgia, serif`;
+  ctx.font = `800 ${isWide ? 66 : 42}px "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
+  ctx.fillText('EXALT', leftMargin, isWide ? 74 : 50);
 
-  const codeTopY = isWide ? 64 : 46;
-  const codeLineGap = isWide ? 40 : 26;
-  ctx.fillText('ENTER CODE:', leftMargin, codeTopY);
-  ctx.fillText('121226', leftMargin, codeTopY + codeLineGap);
+  ctx.fillStyle = 'rgba(239, 231, 220, 0.72)';
+  ctx.font = `700 ${isWide ? 16 : 11}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.fillText('CODE · 121226', leftMargin, isWide ? 120 : 84);
 
-  const barW = isWide ? 360 : 210;
-  const barH = isWide ? 66 : 46;
-  const barY = isWide ? 52 : 36;
+  const barW = isWide ? 340 : 196;
+  const barH = isWide ? 74 : 48;
+  const barY = isWide ? 50 : 38;
   drawBarcode(ctx, rightEdge - barW, barY, barW, barH, cream);
   ctx.restore();
 
