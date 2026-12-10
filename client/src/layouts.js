@@ -166,9 +166,9 @@ export const FRAMES = [
   },
   {
     id: 'frame-5',
-    title: 'Frame 5 · EXALT Set List',
-    subtitle: '"EXALT, Set List" · Iridescent Prism Glow & Tracklist',
-    fileTag: 'ExaltSetList'
+    title: 'Frame 5 · EXALT Prism',
+    subtitle: '"EXALT" · Iridescent Prism Glow & Obsidian Matte',
+    fileTag: 'ExaltPrism'
   }
 ];
 

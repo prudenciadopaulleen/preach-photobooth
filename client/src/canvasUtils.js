@@ -848,17 +848,10 @@ function drawPaperGrain(ctx, W, H, alpha = 0.05, seedStart = 2026) {
 }
 
 // ============================================================
-// FRAME 5: EXALT Set List (Iridescent Glow & Numbered Tracks)
+// FRAME 5: EXALT Prism (Iridescent Glow & Obsidian Matte)
 // Works cleanly for both 2x6 (600x1800) and 4x6 (1200x1800)
 // ============================================================
-const EXALT_SETLIST = [
-  { title: 'Give Us Clean Hands', artist: 'Chris Tomlin' },
-  { title: 'At The Cross', artist: 'Hillsong Worship' },
-  { title: 'Turn It Up', artist: 'Planetshakers' },
-  { title: 'The Joy / Joy To The World', artist: 'The Belonging Co, David Dennis' },
-  { title: 'Joy Of The Lord', artist: 'Planetshakers' }
-];
-const SETLIST_CORAL = '#F2877A';
+const PRISM_CORAL = '#F2877A';
 
 function getSlotBounds(slots) {
   let minX = Infinity;
@@ -914,9 +907,9 @@ function drawFrame5Background(ctx, layout) {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Darken the left side so the header & list stay readable
+  // Subtle dark studio vignette so edges and header stay legible
   const shade = ctx.createLinearGradient(0, 0, W * 0.75, 0);
-  shade.addColorStop(0, 'rgba(13, 10, 11, 0.78)');
+  shade.addColorStop(0, 'rgba(13, 10, 11, 0.72)');
   shade.addColorStop(1, 'rgba(13, 10, 11, 0)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, H);
@@ -925,92 +918,58 @@ function drawFrame5Background(ctx, layout) {
 }
 
 function drawFrame5Foreground(ctx, layout) {
-  const { width: W, height: H, slots, poseCount } = layout;
+  const { width: W, height: H, slots } = layout;
   const isWide = W >= 1000;
   const b = getSlotBounds(slots);
+  const contentW = b.maxX - b.minX;
 
-  // Header: "EXALT, Set List" + date
-  ctx.save();
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `800 ${isWide ? 64 : 40}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-  ctx.fillText('EXALT, Set List', b.minX, b.minY / 2 + 4);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = SETLIST_CORAL;
-  ctx.font = `700 ${isWide ? 24 : 15}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-  ctx.fillText('DEC 12 · 2026', b.maxX, b.minY / 2 + 6);
-  ctx.restore();
-
-  // Each photo becomes a numbered track
+  // Crisp translucent white hairline around each photo slot (clean, zero text over photos)
   slots.forEach((slot) => {
-    const song = EXALT_SETLIST[slot.photoIndex % EXALT_SETLIST.length];
-    const num = String((slot.photoIndex % EXALT_SETLIST.length) + 1);
-
     ctx.save();
-    const scrimTop = slot.y + slot.h * 0.58;
-    const scrim = ctx.createLinearGradient(0, scrimTop, 0, slot.y + slot.h);
-    scrim.addColorStop(0, 'rgba(10, 6, 8, 0)');
-    scrim.addColorStop(1, 'rgba(10, 6, 8, 0.82)');
-    ctx.fillStyle = scrim;
-    ctx.fillRect(slot.x, scrimTop, slot.w, slot.y + slot.h - scrimTop);
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
     ctx.lineWidth = isWide ? 3 : 2;
     ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
-
-    const pad = Math.max(12, slot.w * 0.04);
-    const bottom = slot.y + slot.h - pad;
-    const numSize = Math.round(Math.min(110, Math.max(40, slot.h * 0.22)));
-
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = SETLIST_CORAL;
-    ctx.font = `800 ${numSize}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    const numX = slot.x + pad;
-    ctx.fillText(num, numX, bottom + numSize * 0.04);
-    const textX = numX + ctx.measureText(num).width + pad * 0.8;
-    const maxTextW = slot.x + slot.w - pad - textX;
-
-    const artistSize = fitFontSize(ctx, song.artist, 500, Math.round(numSize * 0.27), 10, maxTextW);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.fillText(song.artist, textX, bottom);
-
-    fitFontSize(ctx, song.title, 800, Math.round(numSize * 0.42), 12, maxTextW);
-    ctx.fillStyle = SETLIST_CORAL;
-    ctx.fillText(song.title, textX, bottom - artistSize * 1.4);
     ctx.restore();
   });
 
-  // Footer: remaining tracks of the set list + branding
+  // Top Header: "EXALT" only, centered
   ctx.save();
-  const rowH = isWide ? 40 : 34;
-  const footerTop = b.maxY + (isWide ? 40 : 30);
-  const reserve = isWide ? 70 : 56;
-  const remaining = EXALT_SETLIST.slice(poseCount);
-  const rows = Math.min(remaining.length, Math.floor((H - footerTop - reserve) / rowH));
-  const listW = b.maxX - b.minX;
-
-  for (let i = 0; i < rows; i++) {
-    const song = remaining[i];
-    const y = footerTop + rowH * (i + 0.8);
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = SETLIST_CORAL;
-    ctx.font = `800 ${Math.round(rowH * 0.78)}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    const n = String(poseCount + i + 1);
-    ctx.fillText(n, b.minX, y);
-    const tx = b.minX + ctx.measureText(n).width + 14;
-    const line = `${song.title}  ·  ${song.artist}`;
-    fitFontSize(ctx, line, 700, Math.round(rowH * 0.46), 10, b.minX + listW - tx);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.fillText(line, tx, y - 2);
-  }
-
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
-  fitFontSize(ctx, 'TAG · THE ANOINTED GENERATION · DECEMBER 12, 2026', 700, isWide ? 20 : 13, 9, listW);
-  ctx.fillText('TAG · THE ANOINTED GENERATION · DECEMBER 12, 2026', b.minX, H - (isWide ? 40 : 30));
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 14;
+  ctx.font = `800 ${isWide ? 72 : 46}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.fillText('EXALT', W / 2, b.minY / 2 + 2);
+  ctx.restore();
+
+  // Bottom Footer: centered "THE ANOINTED GENERATION" + "DECEMBER 12, 2026"
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  const footerMidY = b.maxY + (H - b.maxY) / 2;
+
+  fitFontSize(
+    ctx,
+    'THE ANOINTED GENERATION',
+    800,
+    isWide ? 32 : 20,
+    12,
+    contentW
+  );
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('THE ANOINTED GENERATION', W / 2, footerMidY - (isWide ? 18 : 13));
+
+  fitFontSize(
+    ctx,
+    'DECEMBER 12, 2026',
+    700,
+    isWide ? 22 : 15,
+    10,
+    contentW
+  );
+  ctx.fillStyle = PRISM_CORAL;
+  ctx.fillText('DECEMBER 12, 2026', W / 2, footerMidY + (isWide ? 24 : 18));
   ctx.restore();
 }
 

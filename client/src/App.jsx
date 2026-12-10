@@ -353,14 +353,11 @@ function FramePreviewIcon({ frameId, size = 'md' }) {
           </linearGradient>
         </defs>
         <rect x="1" y="1" width="36" height="46" rx="5" fill="url(#exaltPrism)" />
-        <rect x="5" y="5" width="19" height="2.6" rx="1" fill="#FFFFFF" />
-        {[12, 20, 28, 36].map((y, idx) => (
-          <React.Fragment key={y}>
-            <rect x="5" y={y} width="3.5" height="4.5" rx="0.8" fill="#F2877A" />
-            <rect x="11" y={y + 0.5} width={18 - (idx % 2) * 4} height="2" rx="0.8" fill="#F2877A" />
-            <rect x="11" y={y + 3.2} width="11" height="1.3" rx="0.6" fill="#FFFFFF" opacity="0.7" />
-          </React.Fragment>
-        ))}
+        <rect x="11" y="4.5" width="16" height="2.6" rx="1" fill="#FFFFFF" />
+        <rect x="7" y="10" width="24" height="12" fill="rgba(255,255,255,0.08)" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="0.9" />
+        <rect x="7" y="24" width="24" height="12" fill="rgba(255,255,255,0.08)" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="0.9" />
+        <rect x="8" y="39" width="22" height="2" rx="1" fill="#FFFFFF" />
+        <rect x="12" y="42.5" width="14" height="1.8" rx="0.9" fill="#F2877A" />
       </svg>
     );
   }
