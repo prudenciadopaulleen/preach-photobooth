@@ -354,9 +354,9 @@ function drawFrame1Foreground(ctx, layout) {
 
   // Top Header: Prominent centered Cormorant Garamond EXALT flanked by rules, stars & top-right QR badge
   const b = getSlotBounds(slots);
-  const qrSize = isWide ? 80 : 54;
+  const qrSize = isWide ? 66 : 46;
   const qrX = b.maxX - qrSize;
-  const qrY = isWide ? 60 : 48;
+  const qrY = isWide ? 67 : 52;
 
   const topY = isWide ? 100 : 75;
   ctx.save();
@@ -385,10 +385,7 @@ function drawFrame1Foreground(ctx, layout) {
   drawStar(ctx, W / 2 + starOffset, topY - 2, isWide ? 13 : 9, PALETTE.scarlet);
   ctx.restore();
 
-  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
-    darkColor: '#2B0408',
-    borderColor: 'rgba(154, 41, 47, 0.4)'
-  });
+  drawCornerQrCode(ctx, qrX, qrY, qrSize, PALETTE.oxblood);
 
   // Bottom Signature & 5-Star Accent Row
   ctx.save();
@@ -534,13 +531,10 @@ function drawFrame2Foreground(ctx, layout) {
   ctx.restore();
 
   const b = getSlotBounds(slots);
-  const qrSize = isWide ? 74 : 52;
-  const qrX = b.maxX + (isWide ? 10 : 6) - qrSize;
-  const qrY = isWide ? 40 : 34;
-  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
-    darkColor: '#2B0408',
-    borderColor: PALETTE.blushRose
-  });
+  const qrSize = isWide ? 66 : 46;
+  const qrX = b.maxX + (isWide ? 8 : 4) - qrSize;
+  const qrY = isWide ? 46 : 36;
+  drawCornerQrCode(ctx, qrX, qrY, qrSize, '#640610');
 
   // Serrated washi tape accents on slot top corners + mini heart on Polaroid chin
   const padTop = isWide ? 16 : 11;
@@ -747,9 +741,9 @@ function drawFrame3Foreground(ctx, layout) {
 
   // Top Clapperboard Header: Syne geometric EXALT + [ REC • 12.12.26 ] + top-right QR badge
   const b = getSlotBounds(slots);
-  const qrSize = isWide ? 74 : 54;
+  const qrSize = isWide ? 66 : 46;
   const qrX = b.maxX - qrSize;
-  const qrY = isWide ? 31 : 26;
+  const qrY = isWide ? 35 : 30;
 
   drawClapperboardIcon(ctx, isWide ? 102 : 76, isWide ? 40 : 33, isWide ? 1.35 : 1);
   ctx.save();
@@ -774,11 +768,7 @@ function drawFrame3Foreground(ctx, layout) {
   ctx.fill();
   ctx.restore();
 
-  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
-    darkColor: '#260307',
-    borderColor: 'rgba(244, 243, 241, 0.65)',
-    shadowColor: 'rgba(30, 0, 4, 0.35)'
-  });
+  drawCornerQrCode(ctx, qrX, qrY, qrSize, PALETTE.offWhite);
 
   // Off-white frame border + frame number / pose caption under each slot
   slots.forEach((slot, idx) => {
@@ -952,14 +942,10 @@ function drawFrame4Foreground(ctx, layout) {
   drawTrackedText(ctx, 'CODE · 121226', leftMargin, isWide ? 120 : 84, isWide ? 4 : 2.5);
   ctx.restore();
 
-  const qrSize = isWide ? 80 : 56;
+  const qrSize = isWide ? 66 : 48;
   const qrX = rightEdge - qrSize;
-  const qrY = isWide ? 42 : 30;
-  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
-    darkColor: '#141213',
-    borderColor: 'rgba(239, 231, 220, 0.45)',
-    shadowColor: 'rgba(0, 0, 0, 0.45)'
-  });
+  const qrY = isWide ? 48 : 38;
+  drawCornerQrCode(ctx, qrX, qrY, qrSize, '#F4F3F1');
 
   // Asymmetrical Edge-Bleed Cream Starbursts (outside photo windows & clear of QR quiet zone)
   const burstR = isWide ? 58 : 38;
@@ -1078,40 +1064,17 @@ const EXALT_QR_MATRIX = [
 ];
 
 /**
- * Renders a crisp, snapped-grid top-right QR badge with white quiet-zone card.
+ * Renders a crisp, borderless snapped-grid QR code directly on the frame in moduleColor.
  */
-function drawCornerQrBadge(ctx, x, y, size, options = {}) {
-  const {
-    darkColor = '#141213',
-    borderColor = 'rgba(122, 10, 22, 0.28)',
-    shadowColor = 'rgba(0, 0, 0, 0.18)'
-  } = options;
-
-  const radius = Math.max(4, Math.round(size * 0.1));
+function drawCornerQrCode(ctx, x, y, size, moduleColor = '#141213') {
+  const mod = size / 33;
   ctx.save();
-  ctx.shadowColor = shadowColor;
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
-  ctx.fillStyle = '#FFFFFF';
-  drawRoundedRect(ctx, x, y, size, size, radius);
-  ctx.fill();
+  ctx.fillStyle = moduleColor;
 
-  ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  const pad = size * (4 / 41);
-  const innerSize = size - pad * 2;
-  const mod = innerSize / 33;
-  const ix = x + pad;
-  const iy = y + pad;
-
-  ctx.fillStyle = darkColor;
   for (let r = 0; r < 33; r++) {
     const row = EXALT_QR_MATRIX[r];
-    const y0 = Math.round(iy + r * mod);
-    const y1 = Math.round(iy + (r + 1) * mod);
+    const y0 = Math.round(y + r * mod);
+    const y1 = Math.round(y + (r + 1) * mod);
     const h = Math.max(1, y1 - y0);
 
     let c = 0;
@@ -1125,8 +1088,8 @@ function drawCornerQrBadge(ctx, x, y, size, options = {}) {
         c++;
       }
       const c1 = c - 1;
-      const x0 = Math.round(ix + c0 * mod);
-      const x1 = Math.round(ix + (c1 + 1) * mod);
+      const x0 = Math.round(x + c0 * mod);
+      const x1 = Math.round(x + (c1 + 1) * mod);
       ctx.fillRect(x0, y0, Math.max(1, x1 - x0), h);
     }
   }
@@ -1209,7 +1172,7 @@ function drawFrame5Background(ctx, layout) {
 
   // Soft iridescent ambient aura blobs
   const blobs = [
-    [0.98, 0.09, 0.52, '46, 170, 120', 0.82],
+    [0.98, 0.15, 0.52, '46, 170, 120', 0.68],
     [0.84, 0.32, 0.48, '224, 53, 43', 0.78],
     [1.04, 0.54, 0.54, '110, 80, 220', 0.72],
     [0.72, 0.8, 0.56, '240, 150, 60', 0.68],
@@ -1229,16 +1192,16 @@ function drawFrame5Background(ctx, layout) {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Sweeping chromatic prism light-leak ribbons along the right edge
+  // Sweeping chromatic prism light-leak ribbons along the right edge with feathered zero-alpha borders
   ctx.save();
   ctx.translate(W * 0.88, H * 0.45);
   ctx.rotate(-0.24);
-  const ribbon = ctx.createLinearGradient(-W * 0.16, -H * 0.5, W * 0.18, H * 0.5);
-  ribbon.addColorStop(0, 'rgba(46, 170, 120, 0.28)');
-  ribbon.addColorStop(0.28, 'rgba(224, 53, 43, 0.22)');
-  ribbon.addColorStop(0.56, 'rgba(110, 80, 220, 0.26)');
-  ribbon.addColorStop(0.8, 'rgba(240, 150, 60, 0.22)');
-  ribbon.addColorStop(1, 'rgba(60, 120, 230, 0.24)');
+  const ribbon = ctx.createLinearGradient(-W * 0.16, 0, W * 0.22, 0);
+  ribbon.addColorStop(0, 'rgba(46, 170, 120, 0)');
+  ribbon.addColorStop(0.25, 'rgba(46, 170, 120, 0.24)');
+  ribbon.addColorStop(0.5, 'rgba(224, 53, 43, 0.2)');
+  ribbon.addColorStop(0.75, 'rgba(110, 80, 220, 0.24)');
+  ribbon.addColorStop(1, 'rgba(60, 120, 230, 0)');
   ctx.fillStyle = ribbon;
   ctx.fillRect(-W * 0.16, -H * 0.62, W * 0.38, H * 1.24);
   ctx.restore();
@@ -1273,7 +1236,7 @@ function drawFrame5Foreground(ctx, layout) {
   });
 
   // Top Header: Geometric Syne "EXALT" with wide tracking + flares, capped rules & top-right QR badge
-  const qrSize = isWide ? 78 : 54;
+  const qrSize = isWide ? 66 : 46;
   const qrX = b.maxX - qrSize;
   const qrY = Math.round((b.minY - qrSize) / 2);
 
@@ -1315,11 +1278,7 @@ function drawFrame5Foreground(ctx, layout) {
   drawChromeFlare(ctx, rightFlareX, headerY - 1, isWide ? 10 : 7, '#FFFFFF');
   ctx.restore();
 
-  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
-    darkColor: '#0D0A0B',
-    borderColor: 'rgba(255, 255, 255, 0.45)',
-    shadowColor: 'rgba(0, 0, 0, 0.5)'
-  });
+  drawCornerQrCode(ctx, qrX, qrY, qrSize, '#FFFFFF');
 
   // Bottom Footer: Divider + chrome flare + tracked "THE ANOINTED GENERATION" + "DECEMBER 12, 2026"
   ctx.save();
