@@ -161,7 +161,7 @@ export const FRAMES = [
   {
     id: 'frame-4',
     title: 'Frame 4 · Youth Night',
-    subtitle: '"December 12, 2026" · Matte Black, Barcode & Editorial Serif',
+    subtitle: '"December 12, 2026" · Matte Black & Editorial Serif',
     fileTag: 'YouthNight'
   },
   {

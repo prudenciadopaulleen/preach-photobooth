@@ -352,8 +352,13 @@ function drawFrame1Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header: Prominent centered Cormorant Garamond EXALT flanked by rules & crimson stars
-  const topY = isWide ? 105 : 78;
+  // Top Header: Prominent centered Cormorant Garamond EXALT flanked by rules, stars & top-right QR badge
+  const b = getSlotBounds(slots);
+  const qrSize = isWide ? 80 : 54;
+  const qrX = b.maxX - qrSize;
+  const qrY = isWide ? 60 : 48;
+
+  const topY = isWide ? 100 : 75;
   ctx.save();
   ctx.fillStyle = PALETTE.oxblood;
   ctx.font = `700 ${isWide ? 66 : 44}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
@@ -361,21 +366,29 @@ function drawFrame1Foreground(ctx, layout) {
   ctx.textBaseline = 'middle';
   drawTrackedText(ctx, 'EXALT', W / 2, topY, isWide ? 11 : 7);
 
-  const starOffset = isWide ? 182 : 118;
-  const ruleInner = starOffset + (isWide ? 22 : 15);
-  const ruleOuter = isWide ? W - 120 : W - 64;
-  ctx.strokeStyle = 'rgba(154, 41, 47, 0.45)';
-  ctx.lineWidth = isWide ? 2 : 1.5;
-  ctx.beginPath();
-  ctx.moveTo(W - ruleOuter, topY - 1);
-  ctx.lineTo(W / 2 - ruleInner, topY - 1);
-  ctx.moveTo(W / 2 + ruleInner, topY - 1);
-  ctx.lineTo(ruleOuter, topY - 1);
-  ctx.stroke();
+  const starOffset = isWide ? 176 : 112;
+  const ruleInner = starOffset + (isWide ? 22 : 14);
+  const ruleEnd = qrX - (isWide ? 24 : 16);
+  const ruleLeftStart = W - ruleEnd;
+  if (ruleEnd > W / 2 + ruleInner + 8) {
+    ctx.strokeStyle = 'rgba(154, 41, 47, 0.45)';
+    ctx.lineWidth = isWide ? 2 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ruleLeftStart, topY - 1);
+    ctx.lineTo(W / 2 - ruleInner, topY - 1);
+    ctx.moveTo(W / 2 + ruleInner, topY - 1);
+    ctx.lineTo(ruleEnd, topY - 1);
+    ctx.stroke();
+  }
 
   drawStar(ctx, W / 2 - starOffset, topY - 2, isWide ? 13 : 9, PALETTE.scarlet);
   drawStar(ctx, W / 2 + starOffset, topY - 2, isWide ? 13 : 9, PALETTE.scarlet);
   ctx.restore();
+
+  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
+    darkColor: '#2B0408',
+    borderColor: 'rgba(154, 41, 47, 0.4)'
+  });
 
   // Bottom Signature & 5-Star Accent Row
   ctx.save();
@@ -519,6 +532,15 @@ function drawFrame2Foreground(ctx, layout) {
   drawSparkle(ctx, W / 2 - spOffset, pillMidY, isWide ? 11 : 8, PALETTE.blushRose);
   drawSparkle(ctx, W / 2 + spOffset, pillMidY, isWide ? 11 : 8, PALETTE.blushRose);
   ctx.restore();
+
+  const b = getSlotBounds(slots);
+  const qrSize = isWide ? 74 : 52;
+  const qrX = b.maxX + (isWide ? 10 : 6) - qrSize;
+  const qrY = isWide ? 40 : 34;
+  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
+    darkColor: '#2B0408',
+    borderColor: PALETTE.blushRose
+  });
 
   // Serrated washi tape accents on slot top corners + mini heart on Polaroid chin
   const padTop = isWide ? 16 : 11;
@@ -723,17 +745,22 @@ function drawFrame3Foreground(ctx, layout) {
   ctx.fillText('TAG SAFETY FILM 400  •  ◄ 12A  •  EXALT 2026', 0, 0);
   ctx.restore();
 
-  // Top Clapperboard Header: Syne geometric EXALT + crisp [ REC • 12.12.26 ] viewfinder readout
-  drawClapperboardIcon(ctx, isWide ? 102 : 76, isWide ? 44 : 36, isWide ? 1.35 : 1);
+  // Top Clapperboard Header: Syne geometric EXALT + [ REC • 12.12.26 ] + top-right QR badge
+  const b = getSlotBounds(slots);
+  const qrSize = isWide ? 74 : 54;
+  const qrX = b.maxX - qrSize;
+  const qrY = isWide ? 31 : 26;
+
+  drawClapperboardIcon(ctx, isWide ? 102 : 76, isWide ? 40 : 33, isWide ? 1.35 : 1);
   ctx.save();
-  const topMidY = isWide ? 72 : 56;
+  const topMidY = isWide ? 68 : 53;
   ctx.fillStyle = PALETTE.offWhite;
   ctx.font = `800 ${isWide ? 54 : 34}px "Syne", "Plus Jakarta Sans", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   drawTrackedText(ctx, 'EXALT', isWide ? 172 : 124, topMidY, isWide ? 7 : 4);
 
-  const badgeRight = isWide ? W - 102 : W - 74;
+  const badgeRight = qrX - (isWide ? 24 : 16);
   ctx.fillStyle = PALETTE.offWhite;
   ctx.font = `700 ${isWide ? 18 : 12.5}px "Courier New", monospace`;
   ctx.textAlign = 'right';
@@ -746,6 +773,12 @@ function drawFrame3Foreground(ctx, layout) {
   ctx.arc(dotX, topMidY - 1, isWide ? 7 : 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
+    darkColor: '#260307',
+    borderColor: 'rgba(244, 243, 241, 0.65)',
+    shadowColor: 'rgba(30, 0, 4, 0.35)'
+  });
 
   // Off-white frame border + frame number / pose caption under each slot
   slots.forEach((slot, idx) => {
@@ -846,27 +879,6 @@ function drawFrame4Background(ctx, layout) {
   ctx.restore();
 }
 
-function drawBarcode(ctx, x, y, w, h, color) {
-  const pattern = '21131221311212312113211213122112';
-  let totalUnits = 0;
-  for (let i = 0; i < pattern.length; i++) {
-    totalUnits += Number(pattern[i]);
-  }
-  const unitW = w / totalUnits;
-  let curX = x;
-
-  ctx.save();
-  ctx.fillStyle = color;
-  for (let i = 0; i < pattern.length; i++) {
-    const bw = Number(pattern[i]) * unitW;
-    if (i % 2 === 0) {
-      ctx.fillRect(curX, y, Math.max(1, bw), h);
-    }
-    curX += bw;
-  }
-  ctx.restore();
-}
-
 function drawModStarburst(ctx, cx, cy, outerR, color) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -927,7 +939,7 @@ function drawFrame4Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header: Cormorant Garamond EXALT + tracked code caption opposite barcode + barcode digits
+  // Top Header: Cormorant Garamond EXALT + tracked code caption opposite compact top-right QR badge
   ctx.save();
   ctx.fillStyle = '#F4F3F1';
   ctx.font = `700 ${isWide ? 72 : 46}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
@@ -938,22 +950,21 @@ function drawFrame4Foreground(ctx, layout) {
   ctx.fillStyle = 'rgba(239, 231, 220, 0.72)';
   ctx.font = `600 ${isWide ? 15 : 10.5}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
   drawTrackedText(ctx, 'CODE · 121226', leftMargin, isWide ? 120 : 84, isWide ? 4 : 2.5);
-
-  const barW = isWide ? 340 : 196;
-  const barH = isWide ? 66 : 42;
-  const barY = isWide ? 44 : 34;
-  drawBarcode(ctx, rightEdge - barW, barY, barW, barH, cream);
-
-  ctx.fillStyle = 'rgba(239, 231, 220, 0.68)';
-  ctx.font = `700 ${isWide ? 13 : 9.5}px "Courier New", monospace`;
-  ctx.textAlign = 'center';
-  drawTrackedText(ctx, '* 121226 *', rightEdge - barW / 2, barY + barH + (isWide ? 16 : 12), isWide ? 4 : 2.5);
   ctx.restore();
 
-  // Asymmetrical Edge-Bleed Cream Starbursts (outside photo windows)
+  const qrSize = isWide ? 80 : 56;
+  const qrX = rightEdge - qrSize;
+  const qrY = isWide ? 42 : 30;
+  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
+    darkColor: '#141213',
+    borderColor: 'rgba(239, 231, 220, 0.45)',
+    shadowColor: 'rgba(0, 0, 0, 0.45)'
+  });
+
+  // Asymmetrical Edge-Bleed Cream Starbursts (outside photo windows & clear of QR quiet zone)
   const burstR = isWide ? 58 : 38;
   [
-    [W - 4, isWide ? 32 : 22],
+    [W - 4, H * 0.2],
     [4, H * 0.31],
     [W - 4, H * 0.59],
     [4, H * 0.72],
@@ -1025,6 +1036,99 @@ function drawPaperGrain(ctx, W, H, alpha = 0.05, seedStart = 2026) {
     const dark = rand() > 0.5;
     ctx.fillStyle = dark ? `rgba(60, 10, 16, ${alpha})` : `rgba(255, 255, 255, ${alpha * 1.4})`;
     ctx.fillRect(rand() * W, rand() * H, 1 + rand() * 1.6, 1 + rand() * 1.6);
+  }
+  ctx.restore();
+}
+
+// Exact 33x33 QR bitmatrix decoded from user-provided QR graphic
+const EXALT_QR_MATRIX = [
+  '111111100110010001100101001111111',
+  '100000100000010011011110101000001',
+  '101110101100000100011010101011101',
+  '101110100100111001111101101011101',
+  '101110101100001000111000101011101',
+  '100000101100110001110000001000001',
+  '111111101010101010101010101111111',
+  '000000000000001101100101000000000',
+  '010010101011011111011110110110100',
+  '110101011010011000101001010001101',
+  '101111110110110111001111010001010',
+  '101000011001000101110100110000011',
+  '001100100000100010101001101001000',
+  '010010001110111010010010011101100',
+  '100100100011100100110010011101010',
+  '101110001111011001111100111110000',
+  '101100110001100110101111101010110',
+  '100000001110001011000101100001110',
+  '100011100110011011101001100101000',
+  '100110001001110010111010110100010',
+  '000111100010011100100010101101000',
+  '101000010010100010111000111100110',
+  '001010100001100011101101010110010',
+  '000101001011110111100101011110001',
+  '111000100011101000111111111110111',
+  '000000001001101000100001100010110',
+  '111111100011100000001110101011010',
+  '100000100010000100011100100010011',
+  '101110101111101000101000111111000',
+  '101110100111100000010011001111110',
+  '101110100000111101110010011110100',
+  '100000101001000110011111000000000',
+  '111111100011100011001111100001101'
+];
+
+/**
+ * Renders a crisp, snapped-grid top-right QR badge with white quiet-zone card.
+ */
+function drawCornerQrBadge(ctx, x, y, size, options = {}) {
+  const {
+    darkColor = '#141213',
+    borderColor = 'rgba(122, 10, 22, 0.28)',
+    shadowColor = 'rgba(0, 0, 0, 0.18)'
+  } = options;
+
+  const radius = Math.max(4, Math.round(size * 0.1));
+  ctx.save();
+  ctx.shadowColor = shadowColor;
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#FFFFFF';
+  drawRoundedRect(ctx, x, y, size, size, radius);
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const pad = size * (4 / 41);
+  const innerSize = size - pad * 2;
+  const mod = innerSize / 33;
+  const ix = x + pad;
+  const iy = y + pad;
+
+  ctx.fillStyle = darkColor;
+  for (let r = 0; r < 33; r++) {
+    const row = EXALT_QR_MATRIX[r];
+    const y0 = Math.round(iy + r * mod);
+    const y1 = Math.round(iy + (r + 1) * mod);
+    const h = Math.max(1, y1 - y0);
+
+    let c = 0;
+    while (c < 33) {
+      if (row[c] !== '1') {
+        c++;
+        continue;
+      }
+      const c0 = c;
+      while (c < 33 && row[c] === '1') {
+        c++;
+      }
+      const c1 = c - 1;
+      const x0 = Math.round(ix + c0 * mod);
+      const x1 = Math.round(ix + (c1 + 1) * mod);
+      ctx.fillRect(x0, y0, Math.max(1, x1 - x0), h);
+    }
   }
   ctx.restore();
 }
@@ -1168,7 +1272,11 @@ function drawFrame5Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header: Geometric Syne "EXALT" with wide tracking + hairline & chrome optical flares
+  // Top Header: Geometric Syne "EXALT" with wide tracking + flares, capped rules & top-right QR badge
+  const qrSize = isWide ? 78 : 54;
+  const qrX = b.maxX - qrSize;
+  const qrY = Math.round((b.minY - qrSize) / 2);
+
   ctx.save();
   const headerY = b.minY / 2 + 2;
   const headerTrack = isWide ? 14 : 9;
@@ -1186,19 +1294,32 @@ function drawFrame5Foreground(ctx, layout) {
   const leftFlareX = Math.max(b.minX + 14, W / 2 - titleHalfW - flareGap);
   const rightFlareX = Math.min(b.maxX - 14, W / 2 + titleHalfW + flareGap);
 
-  ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(Math.max(b.minX, leftFlareX - ruleSpan), headerY - 1);
-  ctx.lineTo(leftFlareX - (isWide ? 14 : 10), headerY - 1);
-  ctx.moveTo(rightFlareX + (isWide ? 14 : 10), headerY - 1);
-  ctx.lineTo(Math.min(b.maxX, rightFlareX + ruleSpan), headerY - 1);
-  ctx.stroke();
+  const flarePad = isWide ? 14 : 10;
+  const maxRightRuleEnd = qrX - (isWide ? 24 : 16);
+  const actualRuleSpan = Math.max(0, Math.min(ruleSpan, maxRightRuleEnd - (rightFlareX + flarePad)));
 
+  if (actualRuleSpan > 12) {
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(leftFlareX - flarePad - actualRuleSpan, headerY - 1);
+    ctx.lineTo(leftFlareX - flarePad, headerY - 1);
+    ctx.moveTo(rightFlareX + flarePad, headerY - 1);
+    ctx.lineTo(rightFlareX + flarePad + actualRuleSpan, headerY - 1);
+    ctx.stroke();
+  }
+
+  ctx.shadowColor = 'transparent';
   drawChromeFlare(ctx, leftFlareX, headerY - 1, isWide ? 10 : 7, '#FFFFFF');
   drawChromeFlare(ctx, rightFlareX, headerY - 1, isWide ? 10 : 7, '#FFFFFF');
   ctx.restore();
+
+  drawCornerQrBadge(ctx, qrX, qrY, qrSize, {
+    darkColor: '#0D0A0B',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    shadowColor: 'rgba(0, 0, 0, 0.5)'
+  });
 
   // Bottom Footer: Divider + chrome flare + tracked "THE ANOINTED GENERATION" + "DECEMBER 12, 2026"
   ctx.save();

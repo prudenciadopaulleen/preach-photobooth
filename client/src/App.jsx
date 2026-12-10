@@ -396,9 +396,11 @@ function FramePreviewIcon({ frameId, size = 'md' }) {
         <rect x="1" y="1" width="36" height="46" rx="5" fill="#161515" />
         <rect x="5" y="4" width="11" height="2" fill="#F4F3F1" />
         <rect x="5" y="7" width="8" height="2" fill="#F4F3F1" />
-        {[21, 23, 25, 27, 29, 31, 33].map((x) => (
-          <rect key={x} x={x} y="4" width="1" height="5" fill="#EFE7DC" />
-        ))}
+        <rect x="27" y="3.5" width="6" height="6" rx="1" fill="#FFFFFF" />
+        <rect x="28.2" y="4.7" width="1.6" height="1.6" fill="#161515" />
+        <rect x="30.4" y="4.7" width="1.4" height="1.4" fill="#161515" />
+        <rect x="28.2" y="6.8" width="1.4" height="1.4" fill="#161515" />
+        <rect x="30.2" y="6.8" width="1.6" height="1.6" fill="#161515" />
         <rect x="7" y="11" width="24" height="11" fill="#2E2C2C" stroke="#EFE7DC" strokeOpacity="0.4" strokeWidth="0.8" />
         <rect x="7" y="24" width="24" height="11" fill="#2E2C2C" stroke="#EFE7DC" strokeOpacity="0.4" strokeWidth="0.8" />
         <circle cx="3" cy="20" r="2.2" fill="#EFE7DC" />
