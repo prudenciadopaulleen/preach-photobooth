@@ -156,6 +156,8 @@ function KioskTopBar({
   onToggleSound,
   musicOpen,
   onToggleMusic,
+  darkMode,
+  onToggleDarkMode,
   isFullscreen,
   onToggleFullscreen
 }) {
@@ -225,6 +227,32 @@ function KioskTopBar({
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
               <line x1="23" y1="9" x2="17" y2="15" />
               <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className={`kiosk-icon-btn ${darkMode ? 'active' : ''}`}
+          onClick={onToggleDarkMode}
+          title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {darkMode ? (
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+          ) : (
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
             </svg>
           )}
         </button>
@@ -539,7 +567,7 @@ function SetupScreen({
                   className="mini-preview-img"
                 />
               ) : (
-                <Spinner animation="border" style={{ color: PALETTE.oxblood }} />
+                <Spinner animation="border" className="tag-spinner" />
               )}
             </div>
             <div className="preview-combo-pill">
@@ -725,10 +753,10 @@ function CaptureScreen({
             className="mini-preview-card w-100 text-center"
             style={{ maxWidth: '640px', padding: '32px' }}
           >
-            <h3 className="fw-bold mb-2" style={{ color: PALETTE.oxblood }}>
+            <h3 className="fw-bold mb-2 text-tag-primary">
               Webcam Unavailable
             </h3>
-            <p className="mb-3" style={{ color: PALETTE.crimson }}>
+            <p className="mb-3 text-tag-muted">
               {cameraError}
             </p>
             <div className="d-flex gap-3 flex-wrap justify-content-center">
@@ -876,7 +904,7 @@ function EditScreen({
               </div>
             ) : (
               <div className="py-5">
-                <Spinner animation="border" style={{ color: PALETTE.oxblood }} />
+                <Spinner animation="border" className="tag-spinner" />
               </div>
             )}
 
@@ -898,8 +926,8 @@ function EditScreen({
             </div>
 
             <div
-              className="mt-2 fw-semibold text-center"
-              style={{ color: PALETTE.crimson, fontSize: '0.82rem' }}
+              className="mt-2 fw-semibold text-center text-tag-muted"
+              style={{ fontSize: '0.82rem' }}
             >
               {selectedSlotIndex !== null
                 ? `Pose ${selectedSlotIndex + 1} selected — tap "Retake Selected Photo" below.`
@@ -1098,8 +1126,8 @@ function QrScreen({
           </div>
 
           <p
-            className="fw-bold mb-2"
-            style={{ color: PALETTE.crimson, fontSize: '1.02rem' }}
+            className="fw-bold mb-2 text-tag-muted"
+            style={{ fontSize: '1.02rem' }}
           >
             {showWifiQr
               ? 'Step 1: Scan to join event Wi-Fi, then tap Back to Photo QR'
@@ -1134,13 +1162,7 @@ function QrScreen({
           {saveState.error && (
             <Alert
               variant="danger"
-              className="mt-2 py-2 px-3"
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderColor: PALETTE.scarlet,
-                color: PALETTE.oxblood,
-                fontSize: '0.86rem'
-              }}
+              className="mt-2 py-2 px-3 tag-alert-box"
             >
               <div className="fw-bold mb-1">Auto-save notice: {saveState.error}</div>
               <Button
@@ -1204,6 +1226,13 @@ export default function App() {
 
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem('tag_dark_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [photos, setPhotos] = useState([]);
@@ -1239,6 +1268,16 @@ export default function App() {
     () => getFilterById(selectedFilterId),
     [selectedFilterId]
   );
+
+  // Sync dark mode attribute & persist preference
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    try {
+      localStorage.setItem('tag_dark_mode', String(darkMode));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [darkMode]);
 
   // Sync fullscreen button state with browser fullscreen changes
   useEffect(() => {
@@ -1425,6 +1464,8 @@ export default function App() {
         onToggleSound={() => setSoundEnabled((v) => !v)}
         musicOpen={musicOpen}
         onToggleMusic={() => setMusicOpen((v) => !v)}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((v) => !v)}
         isFullscreen={isFullscreen}
         onToggleFullscreen={handleToggleFullscreen}
       />

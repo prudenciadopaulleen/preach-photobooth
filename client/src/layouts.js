@@ -8,7 +8,7 @@ export const PALETTE = {
 };
 
 export const TIMERS = [3, 5, 10];
-export const DEFAULT_TIMER = 5;
+export const DEFAULT_TIMER = 3;
 export const DEFAULT_LAYOUT_ID = 'layout-b';
 export const DEFAULT_FRAME_ID = 'frame-1';
 
