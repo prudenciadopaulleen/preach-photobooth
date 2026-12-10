@@ -163,6 +163,12 @@ export const FRAMES = [
     title: 'Frame 4 · Youth Night',
     subtitle: '"December 12, 2026" · Matte Black, Barcode & Editorial Serif',
     fileTag: 'YouthNight'
+  },
+  {
+    id: 'frame-5',
+    title: 'Frame 5 · EXALT Set List',
+    subtitle: '"EXALT, Set List" · Iridescent Prism Glow & Tracklist',
+    fileTag: 'ExaltSetList'
   }
 ];
 

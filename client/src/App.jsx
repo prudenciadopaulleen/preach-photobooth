@@ -85,6 +85,68 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+
+// ============================================================
+// "Now Playing" Music Mini Player (Spotify embed or local MP3)
+// ============================================================
+const SPOTIFY_TRACK_ID = '5CgJdEc2uKyFAHvLMIOtXg';
+const LOCAL_MUSIC_PATH = '/music/exalt.mp3';
+
+function MusicPanel({ open, onClose }) {
+  const [hasMounted, setHasMounted] = useState(false);
+  const [localTrackOk, setLocalTrackOk] = useState(null);
+
+  useEffect(() => {
+    if (open && !hasMounted) setHasMounted(true);
+  }, [open, hasMounted]);
+
+  // Prefer a local MP3 (works fully offline) if one is dropped in client/public/music/
+  useEffect(() => {
+    if (!hasMounted || localTrackOk !== null) return;
+    fetch(LOCAL_MUSIC_PATH, { method: 'HEAD' })
+      .then((r) => {
+        const type = r.headers.get('content-type') || '';
+        setLocalTrackOk(r.ok && type.startsWith('audio/'));
+      })
+      .catch(() => setLocalTrackOk(false));
+  }, [hasMounted, localTrackOk]);
+
+  if (!hasMounted) return null;
+
+  return (
+    <aside className={`music-panel ${open ? '' : 'is-hidden'}`} aria-label="Now playing">
+      <div className="music-panel-head">
+        <div>
+          <div className="music-panel-eyebrow">Now Playing</div>
+          <div className="music-panel-title">Exalt</div>
+        </div>
+        <button type="button" className="kiosk-icon-btn" onClick={onClose} aria-label="Hide music player" title="Hide player (music keeps playing)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+      </div>
+
+      {localTrackOk ? (
+        <audio className="music-panel-audio" src={LOCAL_MUSIC_PATH} controls loop autoPlay />
+      ) : localTrackOk === false ? (
+        <iframe
+          title="Spotify: Exalt"
+          className="music-panel-embed"
+          src={`https://open.spotify.com/embed/track/${SPOTIFY_TRACK_ID}?utm_source=generator&theme=0`}
+          width="100%"
+          height="152"
+          frameBorder="0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy"
+        />
+      ) : (
+        <div className="music-panel-loading">Loading player…</div>
+      )}
+    </aside>
+  );
+}
+
 // ============================================================
 // Persistent Kiosk Top Bar (Brand + 4-Step Progress + Controls)
 // ============================================================
@@ -92,6 +154,8 @@ function KioskTopBar({
   screen,
   soundEnabled,
   onToggleSound,
+  musicOpen,
+  onToggleMusic,
   isFullscreen,
   onToggleFullscreen
 }) {
@@ -128,6 +192,21 @@ function KioskTopBar({
       </nav>
 
       <div className="kiosk-tools">
+        <button
+          type="button"
+          className={`kiosk-music-pill ${musicOpen ? 'active' : ''}`}
+          onClick={onToggleMusic}
+          title="Play photobooth song: Exalt"
+          aria-label="Toggle Exalt music player"
+        >
+          <span className="eq-bars" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="music-pill-label">Exalt</span>
+        </button>
+
         <button
           type="button"
           className={`kiosk-icon-btn ${soundEnabled ? '' : 'muted'}`}
@@ -257,6 +336,31 @@ function FramePreviewIcon({ frameId, size = 'md' }) {
         <rect x="22" y="4" width="12" height="40" fill="rgba(233, 104, 103, 0.35)" />
         <rect x="7" y="9" width="24" height="21" fill="#FFFFFF" stroke={PALETTE.blushRose} strokeWidth="1.5" />
         <path d="M19 39 C15 35, 13 33, 16 31 C17.5 30, 19 31.5, 19 32.5 C19 31.5, 20.5 30, 22 31 C25 33, 23 35, 19 39 Z" fill={PALETTE.scarlet} />
+      </svg>
+    );
+  }
+
+  if (frameId === 'frame-5') {
+    return (
+      <svg width={w} height={h} viewBox="0 0 38 48" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="exaltPrism" x1="0" y1="0" x2="38" y2="48" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#0D0A0B" />
+            <stop offset="45%" stopColor="#1B1218" />
+            <stop offset="72%" stopColor="#2EAA78" />
+            <stop offset="88%" stopColor="#DF322E" />
+            <stop offset="100%" stopColor="#3C78E6" />
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="36" height="46" rx="5" fill="url(#exaltPrism)" />
+        <rect x="5" y="5" width="19" height="2.6" rx="1" fill="#FFFFFF" />
+        {[12, 20, 28, 36].map((y, idx) => (
+          <React.Fragment key={y}>
+            <rect x="5" y={y} width="3.5" height="4.5" rx="0.8" fill="#F2877A" />
+            <rect x="11" y={y + 0.5} width={18 - (idx % 2) * 4} height="2" rx="0.8" fill="#F2877A" />
+            <rect x="11" y={y + 3.2} width="11" height="1.3" rx="0.6" fill="#FFFFFF" opacity="0.7" />
+          </React.Fragment>
+        ))}
       </svg>
     );
   }
@@ -1102,6 +1206,7 @@ export default function App() {
   const [miniPreviewUrl, setMiniPreviewUrl] = useState('');
 
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [photos, setPhotos] = useState([]);
@@ -1321,9 +1426,29 @@ export default function App() {
         screen={screen}
         soundEnabled={soundEnabled}
         onToggleSound={() => setSoundEnabled((v) => !v)}
+        musicOpen={musicOpen}
+        onToggleMusic={() => setMusicOpen((v) => !v)}
         isFullscreen={isFullscreen}
         onToggleFullscreen={handleToggleFullscreen}
       />
+
+      {!musicOpen && (
+        <button
+          type="button"
+          className="music-fab-pill"
+          onClick={() => setMusicOpen(true)}
+          title="Open Spotify song: Exalt"
+        >
+          <span className="eq-bars" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span>Song: Exalt</span>
+        </button>
+      )}
+
+      <MusicPanel open={musicOpen} onClose={() => setMusicOpen(false)} />
 
       {screen === 'setup' && (
         <SetupScreen

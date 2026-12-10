@@ -212,7 +212,22 @@ function drawFrame1Background(ctx, layout) {
     Math.max(10, notch - 8)
   );
   ctx.stroke();
+
+  // Subtle double pin-line inner accent
+  ctx.strokeStyle = 'rgba(233, 104, 103, 0.45)';
+  ctx.lineWidth = isWide ? 2 : 1.5;
+  drawNotchedRect(
+    ctx,
+    pad + 18,
+    pad + 18,
+    W - (pad + 18) * 2,
+    H - (pad + 18) * 2,
+    Math.max(8, notch - 12)
+  );
+  ctx.stroke();
   ctx.restore();
+
+  drawPaperGrain(ctx, W, H, 0.035, 101);
 }
 
 function drawFrame1Foreground(ctx, layout) {
@@ -345,6 +360,7 @@ function drawFrame2Background(ctx, layout) {
 }
 
 function drawFrame2Foreground(ctx, layout) {
+  drawPaperGrain(ctx, layout.width, layout.height, 0.03, 202);
   const { width: W, height: H, slots } = layout;
   const isWide = W >= 1000;
 
@@ -525,6 +541,18 @@ function drawFrame3Foreground(ctx, layout) {
   const { width: W, slots } = layout;
   const isWide = W >= 1000;
 
+  drawPaperGrain(ctx, layout.width, layout.height, 0.04, 303);
+
+  // Authentic 35mm edge film stock markings along track
+  ctx.save();
+  ctx.fillStyle = 'rgba(244, 243, 241, 0.42)';
+  ctx.font = `700 ${isWide ? 13 : 10}px "Courier New", monospace`;
+  ctx.translate(isWide ? 64 : 49, layout.height * 0.5);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillText('TAG SAFETY FILM 400  •  ◄ 12A  •  EXALT 2026', 0, 0);
+  ctx.restore();
+
   // Top Clapperboard Header
   drawClapperboardIcon(ctx, isWide ? 104 : 78, isWide ? 48 : 34, isWide ? 1.35 : 1);
   ctx.save();
@@ -694,6 +722,23 @@ function drawFrame4Foreground(ctx, layout) {
   const rightEdge = W - leftMargin;
   const cream = '#EFE7DC';
 
+  // Editorial registration crosshairs (+) in corners
+  const drawRegMark = (rx, ry) => {
+    const s = isWide ? 9 : 6;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(239, 231, 220, 0.38)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(rx - s, ry);
+    ctx.lineTo(rx + s, ry);
+    ctx.moveTo(rx, ry - s);
+    ctx.lineTo(rx, ry + s);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawRegMark(leftMargin - (isWide ? 24 : 18), isWide ? 140 : 102);
+  drawRegMark(rightEdge + (isWide ? 24 : 18), isWide ? 140 : 102);
+
   // Crisp hairline framing around each photo slot
   slots.forEach((slot) => {
     ctx.save();
@@ -763,6 +808,212 @@ function drawFrame4Foreground(ctx, layout) {
   ctx.restore();
 }
 
+
+// ============================================================
+// SHARED ENHANCEMENTS: photo depth shadow + paper grain
+// ============================================================
+function drawPhotoDepth(ctx, slot) {
+  const d = Math.max(10, Math.min(slot.w, slot.h) * 0.07);
+  const edges = [
+    [slot.x, slot.y, slot.x, slot.y + d, slot.x, slot.y, slot.w, d],
+    [slot.x, slot.y + slot.h, slot.x, slot.y + slot.h - d, slot.x, slot.y + slot.h - d, slot.w, d],
+    [slot.x, slot.y, slot.x + d, slot.y, slot.x, slot.y, d, slot.h],
+    [slot.x + slot.w, slot.y, slot.x + slot.w - d, slot.y, slot.x + slot.w - d, slot.y, d, slot.h]
+  ];
+  ctx.save();
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of edges) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, 'rgba(0, 0, 0, 0.2)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(rx, ry, rw, rh);
+  }
+  ctx.restore();
+}
+
+function drawPaperGrain(ctx, W, H, alpha = 0.05, seedStart = 2026) {
+  let seed = seedStart;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const count = Math.floor((W * H) / 360);
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const dark = rand() > 0.5;
+    ctx.fillStyle = dark ? `rgba(60, 10, 16, ${alpha})` : `rgba(255, 255, 255, ${alpha * 1.4})`;
+    ctx.fillRect(rand() * W, rand() * H, 1 + rand() * 1.6, 1 + rand() * 1.6);
+  }
+  ctx.restore();
+}
+
+// ============================================================
+// FRAME 5: EXALT Set List (Iridescent Glow & Numbered Tracks)
+// Works cleanly for both 2x6 (600x1800) and 4x6 (1200x1800)
+// ============================================================
+const EXALT_SETLIST = [
+  { title: 'Give Us Clean Hands', artist: 'Chris Tomlin' },
+  { title: 'At The Cross', artist: 'Hillsong Worship' },
+  { title: 'Turn It Up', artist: 'Planetshakers' },
+  { title: 'The Joy / Joy To The World', artist: 'The Belonging Co, David Dennis' },
+  { title: 'Joy Of The Lord', artist: 'Planetshakers' }
+];
+const SETLIST_CORAL = '#F2877A';
+
+function getSlotBounds(slots) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const s of slots) {
+    minX = Math.min(minX, s.x);
+    minY = Math.min(minY, s.y);
+    maxX = Math.max(maxX, s.x + s.w);
+    maxY = Math.max(maxY, s.y + s.h);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function fitFontSize(ctx, text, weight, startSize, minSize, maxWidth) {
+  let size = startSize;
+  while (size > minSize) {
+    ctx.font = `${weight} ${size}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 1;
+  }
+  ctx.font = `${weight} ${size}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  return size;
+}
+
+function drawFrame5Background(ctx, layout) {
+  const { width: W, height: H } = layout;
+  const base = Math.max(W, H * 0.5);
+
+  ctx.fillStyle = '#0D0A0B';
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft iridescent glow blobs (green, red, violet, amber, blue, rose)
+  const blobs = [
+    [1.0, 0.1, 0.55, '46, 170, 120', 0.85],
+    [0.82, 0.33, 0.5, '224, 53, 43', 0.8],
+    [1.05, 0.55, 0.55, '110, 80, 220', 0.75],
+    [0.68, 0.8, 0.6, '240, 150, 60', 0.7],
+    [0.1, 0.96, 0.55, '60, 120, 230', 0.6],
+    [0.98, 0.95, 0.45, '233, 104, 103', 0.75],
+    [-0.05, 0.42, 0.35, '154, 41, 47', 0.6]
+  ];
+  for (const [fx, fy, rf, rgb, a] of blobs) {
+    const cx = fx * W;
+    const cy = fy * H;
+    const r = rf * base;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(${rgb}, ${a})`);
+    g.addColorStop(0.55, `rgba(${rgb}, ${a * 0.35})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Darken the left side so the header & list stay readable
+  const shade = ctx.createLinearGradient(0, 0, W * 0.75, 0);
+  shade.addColorStop(0, 'rgba(13, 10, 11, 0.78)');
+  shade.addColorStop(1, 'rgba(13, 10, 11, 0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, H);
+
+  drawPaperGrain(ctx, W, H, 0.06, 1212);
+}
+
+function drawFrame5Foreground(ctx, layout) {
+  const { width: W, height: H, slots, poseCount } = layout;
+  const isWide = W >= 1000;
+  const b = getSlotBounds(slots);
+
+  // Header: "EXALT, Set List" + date
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 ${isWide ? 64 : 40}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.fillText('EXALT, Set List', b.minX, b.minY / 2 + 4);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = SETLIST_CORAL;
+  ctx.font = `700 ${isWide ? 24 : 15}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.fillText('DEC 12 · 2026', b.maxX, b.minY / 2 + 6);
+  ctx.restore();
+
+  // Each photo becomes a numbered track
+  slots.forEach((slot) => {
+    const song = EXALT_SETLIST[slot.photoIndex % EXALT_SETLIST.length];
+    const num = String((slot.photoIndex % EXALT_SETLIST.length) + 1);
+
+    ctx.save();
+    const scrimTop = slot.y + slot.h * 0.58;
+    const scrim = ctx.createLinearGradient(0, scrimTop, 0, slot.y + slot.h);
+    scrim.addColorStop(0, 'rgba(10, 6, 8, 0)');
+    scrim.addColorStop(1, 'rgba(10, 6, 8, 0.82)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(slot.x, scrimTop, slot.w, slot.y + slot.h - scrimTop);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = isWide ? 3 : 2;
+    ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
+
+    const pad = Math.max(12, slot.w * 0.04);
+    const bottom = slot.y + slot.h - pad;
+    const numSize = Math.round(Math.min(110, Math.max(40, slot.h * 0.22)));
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = SETLIST_CORAL;
+    ctx.font = `800 ${numSize}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    const numX = slot.x + pad;
+    ctx.fillText(num, numX, bottom + numSize * 0.04);
+    const textX = numX + ctx.measureText(num).width + pad * 0.8;
+    const maxTextW = slot.x + slot.w - pad - textX;
+
+    const artistSize = fitFontSize(ctx, song.artist, 500, Math.round(numSize * 0.27), 10, maxTextW);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillText(song.artist, textX, bottom);
+
+    fitFontSize(ctx, song.title, 800, Math.round(numSize * 0.42), 12, maxTextW);
+    ctx.fillStyle = SETLIST_CORAL;
+    ctx.fillText(song.title, textX, bottom - artistSize * 1.4);
+    ctx.restore();
+  });
+
+  // Footer: remaining tracks of the set list + branding
+  ctx.save();
+  const rowH = isWide ? 40 : 34;
+  const footerTop = b.maxY + (isWide ? 40 : 30);
+  const reserve = isWide ? 70 : 56;
+  const remaining = EXALT_SETLIST.slice(poseCount);
+  const rows = Math.min(remaining.length, Math.floor((H - footerTop - reserve) / rowH));
+  const listW = b.maxX - b.minX;
+
+  for (let i = 0; i < rows; i++) {
+    const song = remaining[i];
+    const y = footerTop + rowH * (i + 0.8);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = SETLIST_CORAL;
+    ctx.font = `800 ${Math.round(rowH * 0.78)}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    const n = String(poseCount + i + 1);
+    ctx.fillText(n, b.minX, y);
+    const tx = b.minX + ctx.measureText(n).width + 14;
+    const line = `${song.title}  ·  ${song.artist}`;
+    fitFontSize(ctx, line, 700, Math.round(rowH * 0.46), 10, b.minX + listW - tx);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.fillText(line, tx, y - 2);
+  }
+
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+  fitFontSize(ctx, 'TAG · THE ANOINTED GENERATION · DECEMBER 12, 2026', 700, isWide ? 20 : 13, 9, listW);
+  ctx.fillText('TAG · THE ANOINTED GENERATION · DECEMBER 12, 2026', b.minX, H - (isWide ? 40 : 30));
+  ctx.restore();
+}
+
 function drawPlaceholderSlot(ctx, slot, index) {
   ctx.save();
   ctx.fillStyle = '#E8DFDD';
@@ -820,6 +1071,9 @@ export async function renderCompositeStrip({
     case 'frame-4':
       drawFrame4Background(ctx, layout);
       break;
+    case 'frame-5':
+      drawFrame5Background(ctx, layout);
+      break;
     default:
       drawFrame1Background(ctx, layout);
   }
@@ -870,6 +1124,9 @@ export async function renderCompositeStrip({
         break;
       case 'frame-4':
         drawFrame4Foreground(ctx, layout);
+        break;
+      case 'frame-5':
+        drawFrame5Foreground(ctx, layout);
         break;
       default:
         drawFrame1Foreground(ctx, layout);
