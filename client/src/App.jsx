@@ -157,9 +157,7 @@ function KioskTopBar({
   musicOpen,
   onToggleMusic,
   darkMode,
-  onToggleDarkMode,
-  isFullscreen,
-  onToggleFullscreen
+  onToggleDarkMode
 }) {
   const currentIdx = FLOW_STEPS.findIndex((s) => s.key === screen);
   const currentStep = FLOW_STEPS[currentIdx] || FLOW_STEPS[0];
@@ -257,23 +255,6 @@ function KioskTopBar({
           )}
         </button>
 
-        <button
-          type="button"
-          className="kiosk-icon-btn"
-          onClick={onToggleFullscreen}
-          title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen kiosk'}
-          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen kiosk'}
-        >
-          {isFullscreen ? (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
-            </svg>
-          ) : (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-            </svg>
-          )}
-        </button>
       </div>
     </header>
   );
@@ -1235,7 +1216,6 @@ export default function App() {
       return false;
     }
   });
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [photos, setPhotos] = useState([]);
   const [retakeSlotIndex, setRetakeSlotIndex] = useState(null);
@@ -1280,23 +1260,6 @@ export default function App() {
       // Ignore storage restrictions
     }
   }, [darkMode]);
-
-  // Sync fullscreen button state with browser fullscreen changes
-  useEffect(() => {
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
-  const handleToggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
-  };
 
   // Screen 1 live mini-preview whenever layout OR frame changes
   useEffect(() => {
@@ -1468,8 +1431,6 @@ export default function App() {
         onToggleMusic={() => setMusicOpen((v) => !v)}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((v) => !v)}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={handleToggleFullscreen}
       />
 
       {!musicOpen && (
