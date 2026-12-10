@@ -2,6 +2,81 @@ import { PALETTE, getFrameById } from './layouts';
 
 const overlayCache = new Map();
 
+let fontsLoadPromise = null;
+
+/**
+ * Explicitly triggers loading of all bundled Fontsource families used by canvas frames
+ * so the first preview/print render uses crisp display typography instead of fallbacks.
+ */
+export function ensureCanvasFontsLoaded() {
+  if (fontsLoadPromise) return fontsLoadPromise;
+  if (typeof document === 'undefined' || !document.fonts) {
+    fontsLoadPromise = Promise.resolve();
+    return fontsLoadPromise;
+  }
+
+  const fontSpecs = [
+    '700 48px "Syne"',
+    '800 72px "Syne"',
+    '600 48px "Cormorant Garamond"',
+    '700 64px "Cormorant Garamond"',
+    'italic 700 64px "Cormorant Garamond"',
+    '700 56px "Playfair Display"',
+    '800 56px "Playfair Display"',
+    '700 32px "Plus Jakarta Sans"',
+    '800 32px "Plus Jakarta Sans"',
+    '700 56px "Dancing Script"'
+  ];
+
+  fontsLoadPromise = Promise.all([
+    document.fonts.ready.catch(() => {}),
+    document.fonts.load
+      ? Promise.allSettled(fontSpecs.map((spec) => document.fonts.load(spec)))
+      : Promise.resolve()
+  ]);
+  return fontsLoadPromise;
+}
+
+function measureTrackedWidth(ctx, text, trackingPx = 0) {
+  if (!text) return 0;
+  if (!trackingPx) return ctx.measureText(text).width;
+  let total = 0;
+  for (let i = 0; i < text.length; i++) {
+    total += ctx.measureText(text[i]).width;
+    if (i < text.length - 1) total += trackingPx;
+  }
+  return total;
+}
+
+/**
+ * Draws text with explicit horizontal letter-spacing (trackingPx),
+ * honoring left, center, and right ctx.textAlign values.
+ */
+function drawTrackedText(ctx, text, x, y, trackingPx = 0) {
+  if (!text) return;
+  if (!trackingPx) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  const total = measureTrackedWidth(ctx, text, trackingPx);
+  const align = ctx.textAlign || 'left';
+  let curX = x;
+  if (align === 'center') {
+    curX = x - total / 2;
+  } else if (align === 'right' || align === 'end') {
+    curX = x - total;
+  }
+
+  ctx.save();
+  ctx.textAlign = 'left';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    ctx.fillText(ch, curX, y);
+    curX += ctx.measureText(ch).width + trackingPx;
+  }
+  ctx.restore();
+}
+
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -184,8 +259,22 @@ function drawCrossStitchMark(ctx, cx, cy, size, color) {
 // FRAME 1: Classic TAG Card (Cut-Corner & Crimson Stars)
 // Works cleanly for both 2x6 (600x1800) and 4x6 (1200x1800)
 // ============================================================
+function drawDiamondMark(ctx, cx, cy, r, fillStyle) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = fillStyle;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.85, 0);
+  ctx.lineTo(0, r);
+  ctx.lineTo(-r * 0.85, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawFrame1Background(ctx, layout) {
-  const { width: W, height: H } = layout;
+  const { width: W, height: H, slots } = layout;
   const isWide = W >= 1000;
   const pad = isWide ? 34 : 22;
   const notch = isWide ? 34 : 24;
@@ -227,6 +316,26 @@ function drawFrame1Background(ctx, layout) {
   ctx.stroke();
   ctx.restore();
 
+  // Tiny corner diamond ornaments inside cut-corners
+  const dOff = pad + notch + (isWide ? 10 : 6);
+  const dSize = isWide ? 7 : 5;
+  drawDiamondMark(ctx, dOff, pad + (isWide ? 32 : 24), dSize, PALETTE.crimson);
+  drawDiamondMark(ctx, W - dOff, pad + (isWide ? 32 : 24), dSize, PALETTE.crimson);
+  drawDiamondMark(ctx, dOff, H - pad - (isWide ? 32 : 24), dSize, PALETTE.crimson);
+  drawDiamondMark(ctx, W - dOff, H - pad - (isWide ? 32 : 24), dSize, PALETTE.crimson);
+
+  // Clean crisp white inner mat bevel around each photo window
+  const matPad = isWide ? 8 : 5;
+  slots.forEach((slot) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(122, 10, 22, 0.14)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(slot.x - matPad, slot.y - matPad, slot.w + matPad * 2, slot.h + matPad * 2);
+    ctx.restore();
+  });
+
   drawPaperGrain(ctx, W, H, 0.035, 101);
 }
 
@@ -243,18 +352,29 @@ function drawFrame1Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header: Prominent centered EXALT flanked by scarlet stars
-  const topY = isWide ? 107 : 79;
+  // Top Header: Prominent centered Cormorant Garamond EXALT flanked by rules & crimson stars
+  const topY = isWide ? 105 : 78;
   ctx.save();
   ctx.fillStyle = PALETTE.oxblood;
-  ctx.font = `800 ${isWide ? 56 : 36}px "Playfair Display", Georgia, serif`;
+  ctx.font = `700 ${isWide ? 66 : 44}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXALT', W / 2, topY);
+  drawTrackedText(ctx, 'EXALT', W / 2, topY, isWide ? 11 : 7);
 
-  const starOffset = isWide ? 155 : 102;
-  drawStar(ctx, W / 2 - starOffset, topY - 2, isWide ? 14 : 9.5, PALETTE.scarlet);
-  drawStar(ctx, W / 2 + starOffset, topY - 2, isWide ? 14 : 9.5, PALETTE.scarlet);
+  const starOffset = isWide ? 182 : 118;
+  const ruleInner = starOffset + (isWide ? 22 : 15);
+  const ruleOuter = isWide ? W - 120 : W - 64;
+  ctx.strokeStyle = 'rgba(154, 41, 47, 0.45)';
+  ctx.lineWidth = isWide ? 2 : 1.5;
+  ctx.beginPath();
+  ctx.moveTo(W - ruleOuter, topY - 1);
+  ctx.lineTo(W / 2 - ruleInner, topY - 1);
+  ctx.moveTo(W / 2 + ruleInner, topY - 1);
+  ctx.lineTo(ruleOuter, topY - 1);
+  ctx.stroke();
+
+  drawStar(ctx, W / 2 - starOffset, topY - 2, isWide ? 13 : 9, PALETTE.scarlet);
+  drawStar(ctx, W / 2 + starOffset, topY - 2, isWide ? 13 : 9, PALETTE.scarlet);
   ctx.restore();
 
   // Bottom Signature & 5-Star Accent Row
@@ -280,14 +400,14 @@ function drawFrame1Foreground(ctx, layout) {
   }
 
   ctx.fillStyle = PALETTE.oxblood;
-  ctx.font = `italic 700 ${isWide ? 56 : 34}px "Dancing Script", Georgia, cursive`;
+  ctx.font = `italic 700 ${isWide ? 58 : 36}px "Dancing Script", Georgia, cursive`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('The Anointed Generation', W / 2, isWide ? 1646 : 1650);
 
   ctx.fillStyle = PALETTE.crimson;
-  ctx.font = `800 ${isWide ? 22 : 15}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-  ctx.fillText('TAG YOUTH NIGHT  •  DECEMBER 12, 2026', W / 2, isWide ? 1708 : 1705);
+  ctx.font = `700 ${isWide ? 20 : 13.5}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  drawTrackedText(ctx, 'TAG YOUTH NIGHT  •  DECEMBER 12, 2026', W / 2, isWide ? 1708 : 1705, isWide ? 3.5 : 2);
   ctx.restore();
 }
 
@@ -364,38 +484,75 @@ function drawFrame2Foreground(ctx, layout) {
   const { width: W, height: H, slots } = layout;
   const isWide = W >= 1000;
 
-  // Top Header Ribbon: Prominent centered EXALT with sparkles
+  // Top Header Stamp: Double-layer stitched label with Cormorant Garamond EXALT
   ctx.save();
-  const pillW = isWide ? 360 : 236;
-  const pillH = isWide ? 62 : 44;
-  const pillY = isWide ? 48 : 34;
+  const pillW = isWide ? 380 : 248;
+  const pillH = isWide ? 66 : 46;
+  const pillX = (W - pillW) / 2;
+  const pillY = isWide ? 46 : 33;
   const pillMidY = pillY + pillH / 2;
-  ctx.fillStyle = PALETTE.oxblood;
-  drawRoundedRect(ctx, (W - pillW) / 2, pillY, pillW, pillH, pillH / 2);
+
+  // Offset paper shadow layer
+  ctx.fillStyle = '#FFFFFF';
+  drawRoundedRect(ctx, pillX + 5, pillY + 5, pillW, pillH, pillH / 2);
   ctx.fill();
 
+  ctx.fillStyle = PALETTE.oxblood;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+  ctx.fill();
+
+  // Inner cream dashed stitch
+  ctx.strokeStyle = 'rgba(244, 243, 241, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  drawRoundedRect(ctx, pillX + 5, pillY + 5, pillW - 10, pillH - 10, (pillH - 10) / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
   ctx.fillStyle = PALETTE.offWhite;
-  ctx.font = `800 ${isWide ? 38 : 26}px "Playfair Display", Georgia, serif`;
+  ctx.font = `700 ${isWide ? 42 : 28}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXALT', W / 2, pillMidY);
+  drawTrackedText(ctx, 'EXALT', W / 2, pillMidY + 1, isWide ? 8 : 5);
 
-  const spOffset = isWide ? 128 : 84;
+  const spOffset = isWide ? 140 : 92;
   drawSparkle(ctx, W / 2 - spOffset, pillMidY, isWide ? 11 : 8, PALETTE.blushRose);
   drawSparkle(ctx, W / 2 + spOffset, pillMidY, isWide ? 11 : 8, PALETTE.blushRose);
   ctx.restore();
 
-  // Washi tape accents on slot top corners + mini heart on Polaroid chin
+  // Serrated washi tape accents on slot top corners + mini heart on Polaroid chin
   const padTop = isWide ? 16 : 11;
   const padBottom = isWide ? 28 : 22;
   slots.forEach((slot, idx) => {
     ctx.save();
     const tapeX = idx % 2 === 0 ? slot.x + 26 : slot.x + slot.w - 26;
     const tapeY = slot.y - padTop + 2;
+    const tw = isWide ? 90 : 62;
+    const th = isWide ? 18 : 16;
+    const hw = tw / 2;
+    const hh = th / 2;
+    const teeth = 4;
     ctx.translate(tapeX, tapeY);
     ctx.rotate(idx % 2 === 0 ? -0.32 : 0.32);
-    ctx.fillStyle = idx % 2 === 0 ? 'rgba(233, 104, 103, 0.88)' : 'rgba(154, 41, 47, 0.84)';
-    ctx.fillRect(isWide ? -44 : -30, -9, isWide ? 88 : 60, 18);
+    ctx.fillStyle = idx % 2 === 0 ? 'rgba(233, 104, 103, 0.86)' : 'rgba(154, 41, 47, 0.82)';
+    ctx.beginPath();
+    ctx.moveTo(-hw, -hh);
+    ctx.lineTo(hw, -hh);
+    for (let i = 0; i < teeth; i++) {
+      const y1 = -hh + ((i + 0.5) / teeth) * th;
+      const y2 = -hh + ((i + 1) / teeth) * th;
+      ctx.lineTo(hw - 3, y1);
+      ctx.lineTo(hw, y2);
+    }
+    ctx.lineTo(-hw, hh);
+    for (let i = teeth; i > 0; i--) {
+      const y1 = -hh + ((i - 0.5) / teeth) * th;
+      const y2 = -hh + ((i - 1) / teeth) * th;
+      ctx.lineTo(-hw + 3, y1);
+      ctx.lineTo(-hw, y2);
+    }
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
     drawHeart(
@@ -441,20 +598,20 @@ function drawFrame2Foreground(ctx, layout) {
   drawHeart(ctx, W - cardX - (isWide ? 72 : 46), cardY + cardH / 2, isWide ? 22 : 15, PALETTE.scarlet);
 
   ctx.fillStyle = PALETTE.oxblood;
-  ctx.font = `800 ${isWide ? 38 : 25}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.font = `700 ${isWide ? 36 : 24}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (isWide) {
-    ctx.fillText('TAG • The Anointed Generation', W / 2, cardY + 56);
+    drawTrackedText(ctx, 'TAG  •  The Anointed Generation', W / 2, cardY + 54, 1.5);
     ctx.fillStyle = PALETTE.crimson;
-    ctx.font = '700 20px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.fillText('YOUTH NIGHT  •  DECEMBER 12, 2026', W / 2, cardY + 108);
+    ctx.font = '700 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    drawTrackedText(ctx, 'YOUTH NIGHT  •  DECEMBER 12, 2026', W / 2, cardY + 108, 3.5);
   } else {
-    ctx.fillText('TAG • The Anointed', W / 2, cardY + 48);
-    ctx.fillText('Generation', W / 2, cardY + 80);
+    drawTrackedText(ctx, 'TAG • The Anointed', W / 2, cardY + 46, 0.8);
+    drawTrackedText(ctx, 'Generation', W / 2, cardY + 78, 0.8);
     ctx.fillStyle = PALETTE.crimson;
-    ctx.font = '700 14px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.fillText('DECEMBER 12, 2026', W / 2, cardY + 116);
+    ctx.font = '700 13px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    drawTrackedText(ctx, 'DECEMBER 12, 2026', W / 2, cardY + 116, 2.5);
   }
   ctx.restore();
 }
@@ -535,6 +692,14 @@ function drawFrame3Background(ctx, layout) {
   const rightHoleX = W - leftHoleX - holeW;
 
   for (let y = 32; y < H - 40; y += isWide ? 64 : 54) {
+    // Tactile dark sprocket bevel
+    ctx.fillStyle = 'rgba(38, 2, 6, 0.45)';
+    drawRoundedRect(ctx, leftHoleX, y - 2, holeW, holeH, 5);
+    ctx.fill();
+    drawRoundedRect(ctx, rightHoleX, y - 2, holeW, holeH, 5);
+    ctx.fill();
+
+    ctx.fillStyle = PALETTE.offWhite;
     drawRoundedRect(ctx, leftHoleX, y, holeW, holeH, 5);
     ctx.fill();
     drawRoundedRect(ctx, rightHoleX, y, holeW, holeH, 5);
@@ -558,19 +723,28 @@ function drawFrame3Foreground(ctx, layout) {
   ctx.fillText('TAG SAFETY FILM 400  •  ◄ 12A  •  EXALT 2026', 0, 0);
   ctx.restore();
 
-  // Top Clapperboard Header: Left-aligned bold EXALT + right 35mm badge
-  drawClapperboardIcon(ctx, isWide ? 104 : 78, isWide ? 44 : 36, isWide ? 1.35 : 1);
+  // Top Clapperboard Header: Syne geometric EXALT + crisp [ REC • 12.12.26 ] viewfinder readout
+  drawClapperboardIcon(ctx, isWide ? 102 : 76, isWide ? 44 : 36, isWide ? 1.35 : 1);
   ctx.save();
+  const topMidY = isWide ? 72 : 56;
   ctx.fillStyle = PALETTE.offWhite;
-  ctx.font = `900 ${isWide ? 54 : 36}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.font = `800 ${isWide ? 54 : 34}px "Syne", "Plus Jakarta Sans", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXALT', isWide ? 174 : 128, isWide ? 72 : 56);
+  drawTrackedText(ctx, 'EXALT', isWide ? 172 : 124, topMidY, isWide ? 7 : 4);
 
-  ctx.fillStyle = PALETTE.blushRose;
-  ctx.font = `700 ${isWide ? 20 : 13}px "Courier New", monospace`;
+  const badgeRight = isWide ? W - 102 : W - 74;
+  ctx.fillStyle = PALETTE.offWhite;
+  ctx.font = `700 ${isWide ? 18 : 12.5}px "Courier New", monospace`;
   ctx.textAlign = 'right';
-  ctx.fillText('ROLL 12 · 35MM', isWide ? W - 104 : W - 76, isWide ? 72 : 56);
+  drawTrackedText(ctx, 'REC 12.12.26', badgeRight, topMidY, isWide ? 2 : 1);
+
+  const recTextW = measureTrackedWidth(ctx, 'REC 12.12.26', isWide ? 2 : 1);
+  const dotX = badgeRight - recTextW - (isWide ? 18 : 13);
+  ctx.fillStyle = PALETTE.scarlet;
+  ctx.beginPath();
+  ctx.arc(dotX, topMidY - 1, isWide ? 7 : 5, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
   // Off-white frame border + frame number / pose caption under each slot
@@ -613,18 +787,18 @@ function drawFrame3Foreground(ctx, layout) {
   ctx.textBaseline = 'middle';
 
   if (isWide) {
-    ctx.font = '900 36px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.fillText('THE ANOINTED GENERATION', W / 2, 1648);
+    ctx.font = '700 32px "Syne", "Plus Jakarta Sans", sans-serif';
+    drawTrackedText(ctx, 'THE ANOINTED GENERATION', W / 2, 1648, 3);
     ctx.fillStyle = PALETTE.blushRose;
-    ctx.font = '800 22px "Courier New", monospace';
-    ctx.fillText('•  DECEMBER 12, 2026  •', W / 2, 1702);
+    ctx.font = '700 20px "Courier New", monospace';
+    drawTrackedText(ctx, '• DECEMBER 12, 2026 •', W / 2, 1704, 3);
   } else {
-    ctx.font = '900 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.fillText('THE ANOINTED', W / 2, 1662);
-    ctx.fillText('GENERATION', W / 2, 1692);
+    ctx.font = '700 20px "Syne", "Plus Jakarta Sans", sans-serif';
+    drawTrackedText(ctx, 'THE ANOINTED', W / 2, 1660, 1.5);
+    drawTrackedText(ctx, 'GENERATION', W / 2, 1690, 1.5);
     ctx.fillStyle = PALETTE.blushRose;
-    ctx.font = '800 16px "Courier New", monospace';
-    ctx.fillText('• DEC 12, 2026 •', W / 2, 1732);
+    ctx.font = '700 14.5px "Courier New", monospace';
+    drawTrackedText(ctx, '• DEC 12, 2026 •', W / 2, 1732, 2);
   }
   ctx.restore();
 }
@@ -753,22 +927,27 @@ function drawFrame4Foreground(ctx, layout) {
     ctx.restore();
   });
 
-  // Top Header: Bold left-aligned EXALT + code caption opposite barcode
+  // Top Header: Cormorant Garamond EXALT + tracked code caption opposite barcode + barcode digits
   ctx.save();
   ctx.fillStyle = '#F4F3F1';
-  ctx.font = `800 ${isWide ? 66 : 42}px "Playfair Display", Georgia, serif`;
+  ctx.font = `700 ${isWide ? 72 : 46}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXALT', leftMargin, isWide ? 74 : 50);
+  drawTrackedText(ctx, 'EXALT', leftMargin, isWide ? 72 : 48, isWide ? 8 : 5);
 
   ctx.fillStyle = 'rgba(239, 231, 220, 0.72)';
-  ctx.font = `700 ${isWide ? 16 : 11}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-  ctx.fillText('CODE · 121226', leftMargin, isWide ? 120 : 84);
+  ctx.font = `600 ${isWide ? 15 : 10.5}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  drawTrackedText(ctx, 'CODE · 121226', leftMargin, isWide ? 120 : 84, isWide ? 4 : 2.5);
 
   const barW = isWide ? 340 : 196;
-  const barH = isWide ? 74 : 48;
-  const barY = isWide ? 50 : 38;
+  const barH = isWide ? 66 : 42;
+  const barY = isWide ? 44 : 34;
   drawBarcode(ctx, rightEdge - barW, barY, barW, barH, cream);
+
+  ctx.fillStyle = 'rgba(239, 231, 220, 0.68)';
+  ctx.font = `700 ${isWide ? 13 : 9.5}px "Courier New", monospace`;
+  ctx.textAlign = 'center';
+  drawTrackedText(ctx, '* 121226 *', rightEdge - barW / 2, barY + barH + (isWide ? 16 : 12), isWide ? 4 : 2.5);
   ctx.restore();
 
   // Asymmetrical Edge-Bleed Cream Starbursts (outside photo windows)
@@ -785,31 +964,29 @@ function drawFrame4Foreground(ctx, layout) {
   ctx.save();
   ctx.textBaseline = 'middle';
 
-  // Line 1: YOUTH (crimson)
+  // Line 1: YOUTH (crimson display serif)
   ctx.save();
-  ctx.translate(leftMargin, isWide ? 1616 : 1628);
-  ctx.scale(0.84, 1.12);
-  ctx.fillStyle = '#B2322D';
-  ctx.font = `700 ${isWide ? 92 : 60}px "Playfair Display", Georgia, serif`;
+  ctx.translate(leftMargin, isWide ? 1616 : 1626);
+  ctx.fillStyle = '#C93832';
+  ctx.font = `700 ${isWide ? 96 : 62}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'left';
-  ctx.fillText('YOUTH', 0, 0);
+  drawTrackedText(ctx, 'YOUTH', 0, 0, isWide ? 6 : 4);
   ctx.restore();
 
-  // Line 2: NIGHT (cream, right-aligned & staggered)
+  // Line 2: NIGHT (italic cream editorial contrast, staggered right)
   ctx.save();
-  ctx.translate(rightEdge, isWide ? 1700 : 1696);
-  ctx.scale(0.84, 1.12);
+  ctx.translate(rightEdge - (isWide ? 8 : 4), isWide ? 1698 : 1692);
   ctx.fillStyle = cream;
-  ctx.font = `700 ${isWide ? 92 : 60}px "Playfair Display", Georgia, serif`;
+  ctx.font = `italic 700 ${isWide ? 96 : 62}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   ctx.textAlign = 'right';
-  ctx.fillText('NIGHT', 0, 0);
+  drawTrackedText(ctx, 'NIGHT', 0, 0, isWide ? 6 : 4);
   ctx.restore();
 
-  // Date caption underneath
-  ctx.fillStyle = 'rgba(239, 231, 220, 0.9)';
-  ctx.font = `700 ${isWide ? 26 : 18}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  // Date caption underneath with clean tracking
+  ctx.fillStyle = 'rgba(239, 231, 220, 0.88)';
+  ctx.font = `600 ${isWide ? 22 : 15}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
   ctx.textAlign = 'left';
-  ctx.fillText('DECEMBER 12, 2026', leftMargin, isWide ? 1756 : 1750);
+  drawTrackedText(ctx, 'DECEMBER 12, 2026', leftMargin, isWide ? 1756 : 1748, isWide ? 5.5 : 3.5);
   ctx.restore();
 }
 
@@ -872,15 +1049,51 @@ function getSlotBounds(slots) {
   return { minX, minY, maxX, maxY };
 }
 
-function fitFontSize(ctx, text, weight, startSize, minSize, maxWidth) {
+function fitFontSize(
+  ctx,
+  text,
+  weight,
+  startSize,
+  minSize,
+  maxWidth,
+  fontFamily = '"Plus Jakarta Sans", "Segoe UI", sans-serif',
+  trackingPx = 0
+) {
   let size = startSize;
   while (size > minSize) {
-    ctx.font = `${weight} ${size}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    if (ctx.measureText(text).width <= maxWidth) break;
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
+    if (measureTrackedWidth(ctx, text, trackingPx) <= maxWidth) break;
     size -= 1;
   }
-  ctx.font = `${weight} ${size}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.font = `${weight} ${size}px ${fontFamily}`;
   return size;
+}
+
+function drawChromeFlare(ctx, cx, cy, r, color = '#FFFFFF') {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Soft radiant halo
+  const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.45);
+  halo.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+  halo.addColorStop(0.35, 'rgba(242, 135, 122, 0.35)');
+  halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp 4-point optical star spikes
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.15);
+  ctx.quadraticCurveTo(r * 0.11, -r * 0.11, r * 1.35, 0);
+  ctx.quadraticCurveTo(r * 0.11, r * 0.11, 0, r * 1.15);
+  ctx.quadraticCurveTo(-r * 0.11, r * 0.11, -r * 1.35, 0);
+  ctx.quadraticCurveTo(-r * 0.11, -r * 0.11, 0, -r * 1.15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawFrame5Background(ctx, layout) {
@@ -890,15 +1103,15 @@ function drawFrame5Background(ctx, layout) {
   ctx.fillStyle = '#0D0A0B';
   ctx.fillRect(0, 0, W, H);
 
-  // Soft iridescent glow blobs (green, red, violet, amber, blue, rose)
+  // Soft iridescent ambient aura blobs
   const blobs = [
-    [1.0, 0.1, 0.55, '46, 170, 120', 0.85],
-    [0.82, 0.33, 0.5, '224, 53, 43', 0.8],
-    [1.05, 0.55, 0.55, '110, 80, 220', 0.75],
-    [0.68, 0.8, 0.6, '240, 150, 60', 0.7],
-    [0.1, 0.96, 0.55, '60, 120, 230', 0.6],
-    [0.98, 0.95, 0.45, '233, 104, 103', 0.75],
-    [-0.05, 0.42, 0.35, '154, 41, 47', 0.6]
+    [0.98, 0.09, 0.52, '46, 170, 120', 0.82],
+    [0.84, 0.32, 0.48, '224, 53, 43', 0.78],
+    [1.04, 0.54, 0.54, '110, 80, 220', 0.72],
+    [0.72, 0.8, 0.56, '240, 150, 60', 0.68],
+    [0.12, 0.96, 0.52, '60, 120, 230', 0.56],
+    [0.96, 0.95, 0.45, '233, 104, 103', 0.72],
+    [-0.04, 0.44, 0.34, '154, 41, 47', 0.55]
   ];
   for (const [fx, fy, rf, rgb, a] of blobs) {
     const cx = fx * W;
@@ -906,20 +1119,34 @@ function drawFrame5Background(ctx, layout) {
     const r = rf * base;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
     g.addColorStop(0, `rgba(${rgb}, ${a})`);
-    g.addColorStop(0.55, `rgba(${rgb}, ${a * 0.35})`);
+    g.addColorStop(0.55, `rgba(${rgb}, ${a * 0.32})`);
     g.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Subtle dark studio vignette so edges and header stay legible
-  const shade = ctx.createLinearGradient(0, 0, W * 0.75, 0);
-  shade.addColorStop(0, 'rgba(13, 10, 11, 0.72)');
+  // Sweeping chromatic prism light-leak ribbons along the right edge
+  ctx.save();
+  ctx.translate(W * 0.88, H * 0.45);
+  ctx.rotate(-0.24);
+  const ribbon = ctx.createLinearGradient(-W * 0.16, -H * 0.5, W * 0.18, H * 0.5);
+  ribbon.addColorStop(0, 'rgba(46, 170, 120, 0.28)');
+  ribbon.addColorStop(0.28, 'rgba(224, 53, 43, 0.22)');
+  ribbon.addColorStop(0.56, 'rgba(110, 80, 220, 0.26)');
+  ribbon.addColorStop(0.8, 'rgba(240, 150, 60, 0.22)');
+  ribbon.addColorStop(1, 'rgba(60, 120, 230, 0.24)');
+  ctx.fillStyle = ribbon;
+  ctx.fillRect(-W * 0.16, -H * 0.62, W * 0.38, H * 1.24);
+  ctx.restore();
+
+  // Studio vignette keeping center/left deeply legible for typography
+  const shade = ctx.createLinearGradient(0, 0, W * 0.78, 0);
+  shade.addColorStop(0, 'rgba(13, 10, 11, 0.78)');
   shade.addColorStop(1, 'rgba(13, 10, 11, 0)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, H);
 
-  drawPaperGrain(ctx, W, H, 0.06, 1212);
+  drawPaperGrain(ctx, W, H, 0.055, 1212);
 }
 
 function drawFrame5Foreground(ctx, layout) {
@@ -928,70 +1155,147 @@ function drawFrame5Foreground(ctx, layout) {
   const b = getSlotBounds(slots);
   const contentW = b.maxX - b.minX;
 
-  // Crisp translucent white hairline around each photo slot (clean, zero text over photos)
+  // Crisp double glassmorphic hairline around each photo slot
   slots.forEach((slot) => {
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
     ctx.lineWidth = isWide ? 3 : 2;
     ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(slot.x + (isWide ? 6 : 4), slot.y + (isWide ? 6 : 4), slot.w - (isWide ? 12 : 8), slot.h - (isWide ? 12 : 8));
     ctx.restore();
   });
 
-  // Top Header: "EXALT" only, centered
+  // Top Header: Geometric Syne "EXALT" with wide tracking + hairline & chrome optical flares
   ctx.save();
+  const headerY = b.minY / 2 + 2;
+  const headerTrack = isWide ? 14 : 9;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FFFFFF';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  ctx.shadowBlur = 14;
-  ctx.font = `800 ${isWide ? 72 : 46}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-  ctx.fillText('EXALT', W / 2, b.minY / 2 + 2);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 16;
+  ctx.font = `800 ${isWide ? 72 : 42}px "Syne", "Plus Jakarta Sans", sans-serif`;
+  drawTrackedText(ctx, 'EXALT', W / 2, headerY, headerTrack);
+
+  const titleHalfW = measureTrackedWidth(ctx, 'EXALT', headerTrack) / 2;
+  const flareGap = isWide ? 38 : 24;
+  const ruleSpan = isWide ? 115 : 54;
+  const leftFlareX = Math.max(b.minX + 14, W / 2 - titleHalfW - flareGap);
+  const rightFlareX = Math.min(b.maxX - 14, W / 2 + titleHalfW + flareGap);
+
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(Math.max(b.minX, leftFlareX - ruleSpan), headerY - 1);
+  ctx.lineTo(leftFlareX - (isWide ? 14 : 10), headerY - 1);
+  ctx.moveTo(rightFlareX + (isWide ? 14 : 10), headerY - 1);
+  ctx.lineTo(Math.min(b.maxX, rightFlareX + ruleSpan), headerY - 1);
+  ctx.stroke();
+
+  drawChromeFlare(ctx, leftFlareX, headerY - 1, isWide ? 10 : 7, '#FFFFFF');
+  drawChromeFlare(ctx, rightFlareX, headerY - 1, isWide ? 10 : 7, '#FFFFFF');
   ctx.restore();
 
-  // Bottom Footer: centered "THE ANOINTED GENERATION" + "DECEMBER 12, 2026"
+  // Bottom Footer: Divider + chrome flare + tracked "THE ANOINTED GENERATION" + "DECEMBER 12, 2026"
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  const footerMidY = b.maxY + (H - b.maxY) / 2;
+  const footerMidY = b.maxY + (H - b.maxY) / 2 + (isWide ? 4 : 6);
+  const dividerY = b.maxY + (isWide ? 38 : 26);
 
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(b.minX + (isWide ? 110 : 48), dividerY);
+  ctx.lineTo(b.maxX - (isWide ? 110 : 48), dividerY);
+  ctx.stroke();
+  drawChromeFlare(ctx, W / 2, dividerY, isWide ? 8 : 6, '#FFFFFF');
+
+  const tagTrack = isWide ? 6 : 3.2;
   fitFontSize(
     ctx,
     'THE ANOINTED GENERATION',
-    800,
-    isWide ? 32 : 20,
-    12,
-    contentW
+    700,
+    isWide ? 28 : 17.5,
+    11,
+    contentW - (isWide ? 40 : 12),
+    '"Plus Jakarta Sans", "Segoe UI", sans-serif',
+    tagTrack
   );
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText('THE ANOINTED GENERATION', W / 2, footerMidY - (isWide ? 18 : 13));
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 10;
+  drawTrackedText(ctx, 'THE ANOINTED GENERATION', W / 2, footerMidY - (isWide ? 14 : 10), tagTrack);
 
+  const dateTrack = isWide ? 7.5 : 4.2;
   fitFontSize(
     ctx,
     'DECEMBER 12, 2026',
-    700,
-    isWide ? 22 : 15,
-    10,
-    contentW
+    600,
+    isWide ? 19 : 13,
+    9.5,
+    contentW - (isWide ? 40 : 12),
+    '"Plus Jakarta Sans", "Segoe UI", sans-serif',
+    dateTrack
   );
+  ctx.shadowColor = 'transparent';
   ctx.fillStyle = PRISM_CORAL;
-  ctx.fillText('DECEMBER 12, 2026', W / 2, footerMidY + (isWide ? 24 : 18));
+  drawTrackedText(ctx, 'DECEMBER 12, 2026', W / 2, footerMidY + (isWide ? 28 : 22), dateTrack);
+
+  drawChromeFlare(ctx, b.minX + (isWide ? 22 : 12), footerMidY + 4, isWide ? 7 : 5, 'rgba(255,255,255,0.75)');
+  drawChromeFlare(ctx, b.maxX - (isWide ? 22 : 12), footerMidY + 4, isWide ? 7 : 5, 'rgba(255,255,255,0.75)');
   ctx.restore();
 }
 
-function drawPlaceholderSlot(ctx, slot, index) {
+function drawPlaceholderSlot(ctx, slot, index, frameId) {
+  const isDarkTheme = frameId === 'frame-3' || frameId === 'frame-4' || frameId === 'frame-5';
   ctx.save();
-  ctx.fillStyle = '#E8DFDD';
-  ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
 
-  ctx.strokeStyle = PALETTE.blushRose;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(slot.x + 1, slot.y + 1, slot.w - 2, slot.h - 2);
+  if (isDarkTheme) {
+    ctx.fillStyle = frameId === 'frame-3' ? '#3E080F' : '#181416';
+    ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
 
-  ctx.fillStyle = PALETTE.crimson;
-  ctx.font = '700 26px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`POSE ${index + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2);
+    const glow = ctx.createRadialGradient(
+      slot.x + slot.w * 0.5,
+      slot.y + slot.h * 0.5,
+      0,
+      slot.x + slot.w * 0.5,
+      slot.y + slot.h * 0.5,
+      Math.max(slot.w, slot.h) * 0.65
+    );
+    glow.addColorStop(0, frameId === 'frame-3' ? 'rgba(233, 104, 103, 0.14)' : 'rgba(255, 255, 255, 0.06)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+
+    ctx.strokeStyle = frameId === 'frame-3' ? 'rgba(244, 243, 241, 0.35)' : 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(slot.x + 1, slot.y + 1, slot.w - 2, slot.h - 2);
+
+    ctx.fillStyle = frameId === 'frame-5' ? 'rgba(255, 255, 255, 0.72)' : 'rgba(244, 243, 241, 0.72)';
+    ctx.font = '700 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    drawTrackedText(ctx, `POSE ${index + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2, 4);
+  } else {
+    ctx.fillStyle = '#EAE0DE';
+    ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+
+    ctx.strokeStyle = PALETTE.blushRose;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(slot.x + 1, slot.y + 1, slot.w - 2, slot.h - 2);
+
+    ctx.fillStyle = PALETTE.crimson;
+    ctx.font = '700 23px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    drawTrackedText(ctx, `POSE ${index + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2, 3.5);
+  }
+
   ctx.restore();
 }
 
@@ -1005,12 +1309,10 @@ export async function renderCompositeStrip({
   filterCss = 'none',
   scale = 1
 }) {
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Proceed with fallback fonts if font loading API errors
-    }
+  try {
+    await ensureCanvasFontsLoaded();
+  } catch {
+    // Proceed with fallback fonts if font loading API errors
   }
   const activeFrame = frame || getFrameById('frame-1');
   const canvas = document.createElement('canvas');
@@ -1066,7 +1368,7 @@ export async function renderCompositeStrip({
       ctx.filter = filterCss || 'none';
       drawImageCover(ctx, img, slot.x, slot.y, slot.w, slot.h);
     } else {
-      drawPlaceholderSlot(ctx, slot, slot.photoIndex);
+      drawPlaceholderSlot(ctx, slot, slot.photoIndex, activeFrame.id);
     }
     ctx.restore();
   }
