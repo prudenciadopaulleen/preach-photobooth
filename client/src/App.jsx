@@ -1117,28 +1117,15 @@ function QrScreen({
               : 'Scan with your phone camera to download your photo'}
           </p>
 
-          {saveState.downloadUrl && (
+          {saveState.downloadUrl && !saveState.isPublicUrl && saveState.wifiQrString && (
             <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start gap-2 mb-2">
-              <span className="saved-filename-pill">
-                {saveState.isPublicUrl
-                  ? '✓ Works on 4G/5G Mobile Data (No Wi-Fi Needed)'
-                  : 'Connect to Event Wi-Fi to Scan'}
-              </span>
-              {!saveState.isPublicUrl && saveState.wifiQrString && (
-                <button
-                  type="button"
-                  className="pose-chip-btn"
-                  onClick={() => setShowWifiQr((v) => !v)}
-                >
-                  {showWifiQr ? 'Back to Photo QR' : 'Need Wi-Fi? Show Join QR'}
-                </button>
-              )}
-            </div>
-          )}
-
-          {saveState.filename && (
-            <div className="d-inline-block saved-filename-pill mb-2">
-              &#10003; Auto-saved: {saveState.filename}
+              <button
+                type="button"
+                className="pose-chip-btn"
+                onClick={() => setShowWifiQr((v) => !v)}
+              >
+                {showWifiQr ? 'Back to Photo QR' : 'Need Wi-Fi? Show Join QR'}
+              </button>
             </div>
           )}
 
