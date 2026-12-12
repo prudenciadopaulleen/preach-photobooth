@@ -146,6 +146,8 @@ export function drawImageCover(ctx, img, x, y, w, h) {
     sy = (srcH - sh) / 2;
   }
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
@@ -161,6 +163,8 @@ export function captureMirroredFrame(videoEl) {
   const ctx = canvas.getContext('2d');
 
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.translate(width, 0);
   ctx.scale(-1, 1);
   ctx.drawImage(videoEl, 0, 0, width, height);

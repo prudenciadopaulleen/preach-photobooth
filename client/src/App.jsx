@@ -63,7 +63,7 @@ function getSaveEndpoint() {
 
 async function compressForCloudIfNeeded(pngDataUrl) {
   // Keep below Vercel's 4.5MB JSON request limit when hosted online
-  if (pngDataUrl.length < 3_200_000) return pngDataUrl;
+  if (pngDataUrl.length < 3_400_000) return pngDataUrl;
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
@@ -74,7 +74,7 @@ async function compressForCloudIfNeeded(pngDataUrl) {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(img, 0, 0);
-      resolve(c.toDataURL('image/jpeg', 0.92));
+      resolve(c.toDataURL('image/jpeg', 0.95));
     };
     img.onerror = () => resolve(pngDataUrl);
     img.src = pngDataUrl;
@@ -641,7 +641,7 @@ function CaptureScreen({
         }
 
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          video: { width: { ideal: 1920 }, height: { ideal: 1440 }, facingMode: 'user' },
           audio: false
         });
 
