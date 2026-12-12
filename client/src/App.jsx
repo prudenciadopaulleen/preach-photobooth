@@ -93,25 +93,47 @@ const SPOTIFY_TRACK_ID = '5CgJdEc2uKyFAHvLMIOtXg';
 const LOCAL_MUSIC_PATH = '/music/exalt.mp3';
 
 function MusicPanel({ open, onClose }) {
-  const [hasMounted, setHasMounted] = useState(false);
   const [localTrackOk, setLocalTrackOk] = useState(null);
+  const [bgVolume, setBgVolume] = useState(0.25);
+  const audioRef = useRef(null);
 
+  // Check immediately on page load so background music starts as soon as possible
   useEffect(() => {
-    if (open && !hasMounted) setHasMounted(true);
-  }, [open, hasMounted]);
-
-  // Prefer a local MP3 (works fully offline) if one is dropped in client/public/music/
-  useEffect(() => {
-    if (!hasMounted || localTrackOk !== null) return;
     fetch(LOCAL_MUSIC_PATH, { method: 'HEAD' })
       .then((r) => {
         const type = r.headers.get('content-type') || '';
         setLocalTrackOk(r.ok && type.startsWith('audio/'));
       })
       .catch(() => setLocalTrackOk(false));
-  }, [hasMounted, localTrackOk]);
+  }, []);
 
-  if (!hasMounted) return null;
+  // Auto-start local background MP3 at soft 25% volume (and retry on first user tap if browser blocks autoplay)
+  useEffect(() => {
+    if (!localTrackOk || !audioRef.current) return;
+    const audio = audioRef.current;
+    audio.volume = bgVolume;
+
+    const tryPlay = () => {
+      audio.play().catch(() => {});
+    };
+    tryPlay();
+
+    const onFirstGesture = () => {
+      tryPlay();
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { once: true });
+    window.addEventListener('keydown', onFirstGesture, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
+    };
+  }, [localTrackOk]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = bgVolume;
+    }
+  }, [bgVolume]);
 
   return (
     <aside className={`music-panel ${open ? '' : 'is-hidden'}`} aria-label="Now playing">
@@ -128,17 +150,31 @@ function MusicPanel({ open, onClose }) {
       </div>
 
       {localTrackOk ? (
-        <audio className="music-panel-audio" src={LOCAL_MUSIC_PATH} controls loop autoPlay />
+        <div className="d-flex flex-column gap-2">
+          <audio ref={audioRef} className="music-panel-audio" src={LOCAL_MUSIC_PATH} controls loop autoPlay />
+          <label className="d-flex align-items-center gap-2 px-1" style={{ fontSize: '0.76rem', fontWeight: 700 }}>
+            <span>BG Volume</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={bgVolume}
+              onChange={(e) => setBgVolume(Number(e.target.value))}
+              style={{ flex: 1, accentColor: '#DF322E' }}
+            />
+            <span>{Math.round(bgVolume * 100)}%</span>
+          </label>
+        </div>
       ) : localTrackOk === false ? (
         <iframe
           title="Spotify: Exalt"
           className="music-panel-embed"
-          src={`https://open.spotify.com/embed/track/${SPOTIFY_TRACK_ID}?utm_source=generator&theme=0`}
+          src={`https://open.spotify.com/embed/track/${SPOTIFY_TRACK_ID}?utm_source=generator&theme=0&autoplay=1`}
           width="100%"
           height="152"
           frameBorder="0"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          loading="lazy"
         />
       ) : (
         <div className="music-panel-loading">Loading player…</div>

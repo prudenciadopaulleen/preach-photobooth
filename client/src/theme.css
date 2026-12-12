@@ -1333,7 +1333,7 @@ body,
   z-index: 1040;
   border: 2px solid var(--tag-blush);
   background: linear-gradient(135deg, var(--tag-oxblood), #2b060b);
-  color: var(--tag-bg);
+  color: #FFFFFF;
   border-radius: 999px;
   padding: 9px 16px;
   font-size: 0.82rem;
@@ -1355,7 +1355,7 @@ body,
   position: fixed;
   right: 18px;
   bottom: 18px;
-  width: min(340px, calc(100vw - 28px));
+  width: min(380px, calc(100vw - 24px));
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
   border: 2px solid var(--tag-blush);
@@ -1608,6 +1608,17 @@ html[data-theme="dark"] .layout-default-pill {
 
 html[data-theme="dark"] .mini-preview-card,
 html[data-theme="dark"] .edit-strip-card,
+html[data-theme="dark"] .music-fab-pill {
+  background: linear-gradient(135deg, #DF322E, #9A292F);
+  border-color: #F09A98;
+  color: #FFFFFF;
+  box-shadow: 0 10px 26px rgba(223, 50, 46, 0.42);
+}
+
+html[data-theme="dark"] .music-fab-pill:hover {
+  box-shadow: 0 14px 32px rgba(223, 50, 46, 0.56);
+}
+
 html[data-theme="dark"] .music-panel {
   background: linear-gradient(180deg, #251319 0%, #1B0D12 100%);
   border-color: rgba(233, 104, 103, 0.5);
