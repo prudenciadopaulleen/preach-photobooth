@@ -1379,6 +1379,90 @@ function drawPlaceholderSlot(ctx, slot, index, frameId) {
   ctx.restore();
 }
 
+function parseFilterOps(filterCss) {
+  if (!filterCss || filterCss === 'none') return [];
+  const ops = [];
+  const regex = /([a-z-]+)\(([^)]+)\)/gi;
+  let match;
+  while ((match = regex.exec(filterCss)) !== null) {
+    const fn = match[1].toLowerCase();
+    const raw = match[2].trim();
+    const num = parseFloat(raw);
+    if (Number.isNaN(num)) continue;
+    const val = raw.endsWith('%') ? num / 100 : num;
+    ops.push({ fn, val });
+  }
+  return ops;
+}
+
+/**
+ * Draws a cropped photo and applies CSS-equivalent color filters via pixel buffer
+ * so all 6 filters work identically on iOS Safari, WebKit, and desktop browsers.
+ */
+function drawFilteredImageCover(ctx, img, x, y, w, h, filterCss, scale = 1) {
+  const ops = parseFilterOps(filterCss);
+  if (ops.length === 0) {
+    drawImageCover(ctx, img, x, y, w, h);
+    return;
+  }
+
+  const sw = Math.max(1, Math.round(w * scale));
+  const sh = Math.max(1, Math.round(h * scale));
+  const off = document.createElement('canvas');
+  off.width = sw;
+  off.height = sh;
+  const octx = off.getContext('2d');
+  drawImageCover(octx, img, 0, 0, sw, sh);
+
+  const imgData = octx.getImageData(0, 0, sw, sh);
+  const data = imgData.data;
+
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i];
+    let g = data[i + 1];
+    let b = data[i + 2];
+
+    for (let k = 0; k < ops.length; k++) {
+      const { fn, val } = ops[k];
+      if (fn === 'grayscale') {
+        const amt = Math.min(1, Math.max(0, val));
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        r = r * (1 - amt) + lum * amt;
+        g = g * (1 - amt) + lum * amt;
+        b = b * (1 - amt) + lum * amt;
+      } else if (fn === 'sepia') {
+        const amt = Math.min(1, Math.max(0, val));
+        const sr = 0.393 * r + 0.769 * g + 0.189 * b;
+        const sg = 0.349 * r + 0.686 * g + 0.168 * b;
+        const sb = 0.272 * r + 0.534 * g + 0.131 * b;
+        r = r * (1 - amt) + sr * amt;
+        g = g * (1 - amt) + sg * amt;
+        b = b * (1 - amt) + sb * amt;
+      } else if (fn === 'brightness') {
+        r *= val;
+        g *= val;
+        b *= val;
+      } else if (fn === 'contrast') {
+        r = (r - 128) * val + 128;
+        g = (g - 128) * val + 128;
+        b = (b - 128) * val + 128;
+      } else if (fn === 'saturate') {
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        r = lum + (r - lum) * val;
+        g = lum + (g - lum) * val;
+        b = lum + (b - lum) * val;
+      }
+    }
+
+    data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+    data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+
+  octx.putImageData(imgData, 0, 0);
+  ctx.drawImage(off, x, y, w, h);
+}
+
 /**
  * Composites photos + filter + chosen frame design (or custom PNG overlay if placed in /frames/).
  */
@@ -1445,8 +1529,7 @@ export async function renderCompositeStrip({
     const img = loadedImages[slot.photoIndex];
     ctx.save();
     if (img) {
-      ctx.filter = filterCss || 'none';
-      drawImageCover(ctx, img, slot.x, slot.y, slot.w, slot.h);
+      drawFilteredImageCover(ctx, img, slot.x, slot.y, slot.w, slot.h, filterCss, scale);
     } else {
       drawPlaceholderSlot(ctx, slot, slot.photoIndex, activeFrame.id);
     }
