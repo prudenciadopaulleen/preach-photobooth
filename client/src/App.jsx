@@ -827,23 +827,17 @@ function EditScreen({
   onRetakeSlot,
   composedPreviewUrl,
   isFinishing,
-  onFinishAndSave,
-  onBackToSetup
+  onFinishAndSave
 }) {
   const sampleThumb = photos[0] || '';
 
   return (
     <Container fluid="xl" className="my-auto py-1 screen-enter">
-      <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-        <div>
-          <h1 className="tag-main-title mb-1">Pick a Filter or Retake a Pose</h1>
-          <p className="tag-subtitle">
-            Tap any photo on your strip to re-shoot a single pose, or pick a filter for your strip.
-          </p>
-        </div>
-        <Button type="button" className="btn-tag-outline" onClick={onBackToSetup}>
-          Start Over
-        </Button>
+      <div className="mb-3">
+        <h1 className="tag-main-title mb-1">Pick a Filter or Retake a Pose</h1>
+        <p className="tag-subtitle">
+          Tap any photo on your strip to re-shoot a single pose, or pick a filter for your strip.
+        </p>
       </div>
 
       <Row className="g-4 align-items-start">
@@ -1483,7 +1477,6 @@ export default function App() {
           composedPreviewUrl={composedPreviewUrl}
           isFinishing={isFinishing}
           onFinishAndSave={handleFinishAndSave}
-          onBackToSetup={handleEndSession}
         />
       )}
 
