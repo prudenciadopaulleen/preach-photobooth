@@ -1206,7 +1206,7 @@ function QrScreen({
             className="btn-tag-secondary w-100"
             onClick={onEndSession}
           >
-            END / Next Group
+            NEXT GROUP
           </Button>
         </Col>
       </Row>
