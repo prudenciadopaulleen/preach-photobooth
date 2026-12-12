@@ -1039,11 +1039,63 @@ function QrScreen({
   onRetrySave
 }) {
   const [showWifiQr, setShowWifiQr] = useState(false);
-  const handleLocalFallbackDownload = () => {
+  const handleLocalFallbackDownload = async () => {
     if (!finalImageUrl) return;
+    const filename = saveState.filename || `TAG2026_${Date.now()}.png`;
+
+    // Decode data URL synchronously so iPad/iOS keeps the user-tap gesture for navigator.share
+    let blob;
+    try {
+      const [header, base64] = finalImageUrl.split(',');
+      const mimeMatch = header.match(/data:([^;]+)/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      blob = new Blob([bytes], { type: mime });
+    } catch {
+      blob = null;
+    }
+
+    const isAppleTouch =
+      typeof navigator !== 'undefined' &&
+      (/iPad|iPhone|iPod/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+    // iPadOS / iOS: native Share Sheet lets guests tap "Save Image" straight to Photos
+    if (isAppleTouch && blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: blob.type });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'TAG Youth Photobooth' });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    // Standard Blob URL download (works across desktop, Android, and iPad Chrome/Safari fallback)
+    if (blob) {
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (isAppleTouch) {
+        window.open(saveState.downloadUrl || blobUrl, '_blank', 'noopener');
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 20000);
+      return;
+    }
+
     const link = document.createElement('a');
-    link.href = finalImageUrl;
-    link.download = saveState.filename || `TAG2026_${Date.now()}.png`;
+    link.href = saveState.downloadUrl || finalImageUrl;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
